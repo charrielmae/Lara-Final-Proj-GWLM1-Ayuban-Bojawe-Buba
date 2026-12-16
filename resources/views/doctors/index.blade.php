@@ -1,0 +1,58 @@
+@extends('layouts.app')
+
+@section('title', 'Doctors — Burgundy Suite Clinic')
+
+@section('content')
+<div class="max-w-5xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-2xl font-extrabold text-[#1f1318]">Doctors</h1>
+        <p class="text-sm text-[#735c65]">Manage clinic doctors stored in MongoDB.</p>
+    </div>
+
+    @if (session('success'))
+        <div class="p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    <div class="bg-white border border-[#eadfe3] rounded-2xl p-6">
+        <h2 class="text-base font-bold mb-4">Add Doctor</h2>
+        <form method="POST" action="{{ route('doctors.store') }}" class="grid md:grid-cols-3 gap-4">
+            @csrf
+            <input type="text" name="name" placeholder="Full Name" required
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="text" name="specialty" placeholder="Specialty" required
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="text" name="schedule" placeholder="Schedule (e.g. Mon-Fri 9AM-5PM)"
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <div class="md:col-span-3">
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold hover:bg-[#54152d] transition">
+                    Add Doctor
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4">
+        @forelse ($doctors as $doctor)
+            <div class="bg-white border border-[#eadfe3] rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-base text-[#1f1318]">{{ $doctor->name }}</h3>
+                    <p class="text-xs font-semibold text-[#6b1d3a] mt-0.5">{{ $doctor->specialty }}</p>
+                    @if ($doctor->schedule)
+                        <p class="text-xs text-[#735c65] mt-2">{{ $doctor->schedule }}</p>
+                    @endif
+                </div>
+                <form method="POST" action="{{ route('doctors.destroy', $doctor->id) }}" class="mt-4 pt-3 border-t border-[#eadfe3]">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Remove</button>
+                </form>
+            </div>
+        @empty
+            <p class="text-sm text-[#735c65]">No doctors added yet.</p>
+        @endforelse
+    </div>
+</div>
+@endsection
