@@ -5,16 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'AHC Medical Clinic')</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+        if (localStorage.theme === 'dark') document.documentElement.classList.add('dark');
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-[#faf8f9] text-[#1f1318] flex min-h-screen antialiased">
+<body class="bg-[#F9E7B7] dark:bg-[#240A12] text-[#1f1318] dark:text-white flex min-h-screen antialiased transition-colors">
 
     <!-- Shared Sidebar Navigation (Used Across All Interfaces) -->
-    <aside class="w-64 bg-white border-r border-[#eadfe3] flex flex-col justify-between p-5 shrink-0">
+    <aside class="w-64 bg-white dark:bg-[#4A3A40] border-r border-[#eadfe3] dark:border-[#A83D5A]/40 flex flex-col justify-between p-5 shrink-0 transition-colors">
         <div>
             <!-- Clinic Brand Header -->
             <div class="pb-5 mb-5 border-b border-[#eadfe3]">
-                <span class="font-extrabold text-lg text-[#6b1d3a] block">A•H•C Medical Clinic</span>
+                <span class="font-extrabold text-lg text-[#6b1d3a] dark:text-[#A83D5A] block">A•H•C Medical Clinic</span>
                 <span class="text-xs text-[#735c65]">
                     {{ auth()->user()->role === 'admin' ? 'Admin & Staff Portal' : 'Customer & Patient Portal' }}
                 </span>
@@ -51,7 +55,12 @@
         </div>
 
         <!-- Bottom User Info & Logout Button -->
-        <div class="pt-4 border-t border-[#eadfe3] space-y-3">
+        <div class="pt-4 border-t border-[#eadfe3] dark:border-slate-700 space-y-3">
+            <button type="button"
+                    onclick="document.documentElement.classList.toggle('dark'); localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';"
+                    class="w-full text-left px-4 py-2 rounded-xl text-xs font-semibold bg-[#faf8f9] dark:bg-[#240A12] text-[#1f1318] dark:text-[#D98A9B] border border-[#eadfe3] dark:border-[#A83D5A]/40 transition">
+                🌓 Toggle Dark / Light Mode
+            </button>
             <div class="px-2">
                 <p class="text-xs font-bold truncate">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</p>
                 <p class="text-[11px] text-[#735c65] truncate">{{ auth()->user()->email }}</p>

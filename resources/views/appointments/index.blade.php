@@ -5,7 +5,7 @@
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6">
     <div>
-        <h1 class="text-2xl font-extrabold text-[#1f1318]">
+        <h1 class="text-2xl font-extrabold text-[#1f1318] dark:text-[#A83D5A]">
             {{ auth()->user()->role === 'admin' ? 'All Appointments' : 'My Appointments' }}
         </h1>
         <p class="text-sm text-[#735c65]">Book and manage clinic appointments stored in MongoDB.</p>
@@ -18,7 +18,7 @@
     @endif
 
     <!-- Book Appointment Form -->
-    <div class="bg-white border border-[#eadfe3] rounded-2xl p-6">
+    <div class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-6 transition-shadow duration-200 hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.45)]">
         <h2 class="text-base font-bold mb-4">Book an Appointment</h2>
         <form method="POST" action="{{ route('appointments.store') }}" class="grid md:grid-cols-3 gap-4">
             @csrf
@@ -67,7 +67,7 @@
     </div>
 
     <!-- Appointments List -->
-    <div class="bg-white border border-[#eadfe3] rounded-2xl overflow-hidden">
+    <div class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl overflow-hidden">
         <table class="w-full text-left text-sm">
             <thead class="bg-[#faf8f9] border-b border-[#eadfe3] text-xs uppercase text-[#735c65]">
                 <tr>

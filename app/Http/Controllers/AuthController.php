@@ -30,8 +30,27 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
+        $portal = $request->input('portal', 'customer');
+
         if (Auth::attempt($credentials)) {
             $user = Auth::user();
+
+            $allowed = match ($portal) {
+                'admin' => in_array($user->role, ['admin', 'staff']),
+                'doctor' => $user->role === 'doctor',
+                default => $user->role === 'customer',
+            };
+
+            if (!$allowed) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors([
+                    'email' => 'This account is not authorized for this portal. Please use your assigned login portal.',
+                ])->onlyInput('email');
+            }
+
             $user->update(['failed_login_attempts' => 0, 'locked_until' => null]);
             $request->session()->regenerate();
 
@@ -52,6 +71,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'portal' => ['nullable', 'in:admin,doctor,customer'],
+            'role' => ['nullable', 'in:admin,staff'],
             'first_name' => ['required', 'string', 'max:50'],
             'last_name' => ['required', 'string', 'max:50'],
             'email' => ['required', 'email', 'max:100', 'unique:users,email'],
@@ -60,7 +80,8 @@ class AuthController extends Controller
             'password' => ['required', 'min:6', 'confirmed'],
         ]);
 
-        $role = $data['portal'] ?? 'customer';
+        $portal = $data['portal'] ?? 'customer';
+        $role = $portal === 'admin' ? ($data['role'] ?? 'admin') : $portal;
 
         $user = User::create([
             'first_name' => $data['first_name'],

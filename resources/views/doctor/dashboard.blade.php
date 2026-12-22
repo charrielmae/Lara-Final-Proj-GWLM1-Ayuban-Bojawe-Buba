@@ -5,9 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CareSync Doctor Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' };
+        if (localStorage.theme === 'dark') document.documentElement.classList.add('dark');
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased" x-data="{ remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '' }">
+<body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors" x-data="{ remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '' }">
 
 <div class="flex min-h-screen">
     <!-- Left Sidebar -->
@@ -78,9 +82,15 @@
                     </select>
                 </form>
 
-                <div class="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 shadow-sm">
                     {{ \Carbon\Carbon::parse($today)->format('l, M d, Y') }}
                 </div>
+
+                <button type="button"
+                        onclick="document.documentElement.classList.toggle('dark'); localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';"
+                        class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-sm">
+                    🌓
+                </button>
             </div>
         </header>
 
@@ -98,7 +108,7 @@
                 <!-- Top KPI Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- Next in Line Card -->
-                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                    <div class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm flex flex-col justify-between">
                         <div>
                             <p class="text-sm font-medium text-slate-500 mb-2">Next in Line</p>
                             @if($nextInLine)
@@ -125,7 +135,7 @@
                     </div>
 
                     <!-- Priority Patient Card -->
-                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                    <div class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm flex flex-col justify-between">
                         <div>
                             <p class="text-sm font-medium text-slate-500 mb-2">Priority Patient</p>
                             @if($priorityPatient)
@@ -146,7 +156,7 @@
                     </div>
 
                     <!-- Today's Appointments Summary -->
-                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                    <div class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm flex flex-col justify-between">
                         <div>
                             <p class="text-sm font-medium text-slate-500 mb-2">Today's Appointments</p>
                             <p class="text-3xl font-bold text-slate-900">{{ $stats['total'] }}</p>
@@ -161,7 +171,7 @@
                 </div>
 
                 <!-- Appointments & Queue Table -->
-                <section id="appointments" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <section id="appointments" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-200 flex items-center justify-between">
                         <h3 class="text-base font-bold text-slate-900">Today's Queue & Booked Appointments</h3>
                         <span class="text-xs font-medium text-slate-500">All ({{ $stats['total'] }})</span>
@@ -243,7 +253,7 @@
             <!-- Right Sidebar Column (Calendar & Services) -->
             <div class="space-y-6">
                 <!-- My Calendar Card -->
-                <section id="calendar" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm"
+                <section id="calendar" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm"
                     x-data="{
                         month: new Date().getMonth(),
                         year: new Date().getFullYear(),
@@ -305,7 +315,7 @@
                 </section>
 
                 <!-- My Services & Availability -->
-                <section id="services" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <section id="services" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm">
                     <h3 class="text-base font-bold text-slate-900 mb-1">My Services & Availability</h3>
                     <p class="text-xs text-slate-500 mb-4">Toggle active services offered</p>
 
