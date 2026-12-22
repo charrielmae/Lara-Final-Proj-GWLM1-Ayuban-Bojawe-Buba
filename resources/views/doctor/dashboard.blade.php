@@ -243,23 +243,65 @@
             <!-- Right Sidebar Column (Calendar & Services) -->
             <div class="space-y-6">
                 <!-- My Calendar Card -->
-                <section id="calendar" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <section id="calendar" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm"
+                    x-data="{
+                        month: new Date().getMonth(),
+                        year: new Date().getFullYear(),
+                        leaveDates: @js($leaveDates),
+                        months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                        get daysInMonth() { return new Date(this.year, this.month + 1, 0).getDate(); },
+                        get firstDay() { return new Date(this.year, this.month, 1).getDay(); },
+                        formatDate(d) {
+                            return this.year + '-' + String(this.month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+                        },
+                        isLeave(d) { return this.leaveDates.includes(this.formatDate(d)); },
+                        toggleDate(d) {
+                            const form = document.getElementById('calendar-leave-form');
+                            form.querySelector('input[name=date]').value = this.formatDate(d);
+                            form.submit();
+                        }
+                    }">
                     <h3 class="text-base font-bold text-slate-900 mb-3">My Calendar</h3>
-                    <p class="text-xs text-slate-500 mb-3">Leave / Off-duty dates set:</p>
 
-                    <div class="flex flex-wrap gap-1.5 mb-4">
-                        @forelse($leaveDates as $date)
-                            <span class="px-2 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-                                {{ \Carbon\Carbon::parse($date)->format('M d') }}
-                            </span>
-                        @empty
-                            <span class="text-xs text-slate-400">No leave dates scheduled.</span>
-                        @endforelse
+                    <!-- Dropdown Caption Calendar (mode="single", captionLayout="dropdown") -->
+                    <div class="rounded-lg border border-slate-200 p-3 mb-3">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <select x-model.number="month" class="text-xs font-semibold text-slate-700 border border-slate-200 rounded-md px-2 py-1 bg-white">
+                                <template x-for="(m, idx) in months" :key="idx">
+                                    <option :value="idx" x-text="m"></option>
+                                </template>
+                            </select>
+                            <select x-model.number="year" class="text-xs font-semibold text-slate-700 border border-slate-200 rounded-md px-2 py-1 bg-white">
+                                <template x-for="y in [year - 1, year, year + 1, year + 2]" :key="y">
+                                    <option :value="y" x-text="y"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-7 text-center text-[11px] font-medium text-slate-400 mb-1">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                            <template x-for="blank in firstDay" :key="'b' + blank">
+                                <span></span>
+                            </template>
+                            <template x-for="d in daysInMonth" :key="d">
+                                <button type="button" @click="toggleDate(d)"
+                                    class="h-7 w-7 mx-auto rounded-md flex items-center justify-center transition"
+                                    :class="isLeave(d) ? 'bg-rose-600 text-white font-bold' : 'text-slate-700 hover:bg-teal-50 hover:text-teal-700'"
+                                    x-text="d">
+                                </button>
+                            </template>
+                        </div>
                     </div>
 
-                    <button @click="leaveModal = true" class="w-full py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">
-                        + Set Leave Date
-                    </button>
+                    <form id="calendar-leave-form" action="{{ route('doctor.calendar.leave') }}" method="POST" class="hidden">
+                        @csrf
+                        <input type="hidden" name="date">
+                    </form>
+
+                    <p class="text-[11px] text-slate-500">Click any date to toggle leave status.</p>
                 </section>
 
                 <!-- My Services & Availability -->

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Burgundy Suite Clinic')</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-[#faf8f9] text-[#1f1318] flex min-h-screen antialiased">
 
@@ -68,8 +69,36 @@
 
     <!-- Page Content Area (Injected by Each Member's View) -->
     <main class="flex-1 p-8 overflow-y-auto">
+        @if (session('success'))
+            <!-- Alert Component -->
+            <div class="mb-6 max-w-md rounded-lg border border-emerald-200 bg-white p-4 shadow-sm flex items-start gap-3">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <div>
+                    <h4 class="text-sm font-semibold text-slate-900">Success</h4>
+                    <p class="text-xs text-slate-600 mt-0.5">{{ session('success') }}</p>
+                </div>
+            </div>
+        @endif
+
         @yield('content')
     </main>
+
+    <!-- Global Toast Component -->
+    <div x-data="{ open: false, title: '', description: '' }"
+         @toast.window="title = $event.detail.title; description = $event.detail.description; open = true; setTimeout(() => open = false, 4000)"
+         x-show="open" x-transition
+         class="fixed bottom-5 right-5 z-50 w-80 rounded-xl border border-slate-200 bg-white p-4 shadow-lg flex items-start justify-between gap-3"
+         style="display: none;">
+        <div>
+            <p class="text-sm font-semibold text-slate-900" x-text="title"></p>
+            <p class="text-xs text-slate-500 mt-0.5" x-text="description"></p>
+        </div>
+        <button @click="open = false" class="text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md px-2 py-1">
+            Close
+        </button>
+    </div>
 
 </body>
 </html>
