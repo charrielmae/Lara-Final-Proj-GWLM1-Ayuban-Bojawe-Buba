@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\AvailedService;
 use App\Models\Doctor;
+use App\Models\DoctorService;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,39 +17,63 @@ class AppointmentController extends Controller
         $user = Auth::user();
 
         $appointments = $user->role === 'admin'
-            ? Appointment::orderBy('appointment_date', 'desc')->get()
-            : Appointment::where('user_id', (string) $user->id)->orderBy('appointment_date', 'desc')->get();
+            ? Appointment::with(['user', 'doctor', 'availedServices.doctorService.service'])
+                ->orderBy('appointment_date', 'desc')
+                ->get()
+            : Appointment::with(['user', 'doctor', 'availedServices.doctorService.service'])
+                ->where('user_id', (string) $user->id)
+                ->orderBy('appointment_date', 'desc')
+                ->get();
 
-        $doctors = Doctor::orderBy('name')->get();
-        $services = Service::orderBy('name')->get();
+        $doctors = Doctor::where('doctors_status', 'active')->orderBy('last_name')->get();
+        $services = Service::where('service_status', 'active')->orderBy('service_name')->get();
+        $doctorServices = DoctorService::with(['doctor', 'service'])->get();
 
-        return view('appointments.index', compact('appointments', 'doctors', 'services'));
+        return view('appointments.index', compact('appointments', 'doctors', 'services', 'doctorServices'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'doctor_id' => ['required', 'string'],
-            'service_id' => ['required', 'string'],
-            'appointment_date' => ['required', 'string'],
-            'notes' => ['nullable', 'string', 'max:500'],
+            'doctor_services_id' => ['nullable', 'string'],
+            'appointment_date' => ['required', 'date'],
+            'start_time' => ['required', 'string'],
+            'end_time' => ['required', 'string'],
+            'priority_number' => ['nullable', 'integer', 'min:1'],
+            'remarks' => ['nullable', 'string'],
+            'quantity' => ['nullable', 'integer', 'min:1'],
+            'price_at_booking' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $user = Auth::user();
-        $doctor = Doctor::find($data['doctor_id']);
-        $service = Service::find($data['service_id']);
 
-        Appointment::create([
+        $nextQueue = Appointment::where('appointment_date', $data['appointment_date'])
+            ->where('doctor_id', $data['doctor_id'])
+            ->count() + 1;
+
+        $appointment = Appointment::create([
             'user_id' => (string) $user->id,
-            'patient_name' => trim($user->first_name . ' ' . $user->last_name),
             'doctor_id' => $data['doctor_id'],
-            'doctor_name' => $doctor?->name ?? 'Assigned Doctor',
-            'service_id' => $data['service_id'],
-            'service_name' => $service?->name ?? 'General Consultation',
             'appointment_date' => $data['appointment_date'],
-            'status' => 'pending',
-            'notes' => $data['notes'] ?? '',
+            'start_time' => $data['start_time'],
+            'end_time' => $data['end_time'],
+            'queue_number' => $nextQueue,
+            'priority_number' => $data['priority_number'] ?? $nextQueue,
+            'appointment_status' => 'pending',
+            'remarks' => $data['remarks'] ?? null,
+            'reminder_status' => 'pending',
         ]);
+
+        if (!empty($data['doctor_services_id'])) {
+            AvailedService::create([
+                'appointment_id' => (string) $appointment->id,
+                'doctor_services_id' => $data['doctor_services_id'],
+                'quantity' => $data['quantity'] ?? 1,
+                'price_at_booking' => $data['price_at_booking'] ?? 0.00,
+                'service_remarks' => $data['remarks'] ?? null,
+            ]);
+        }
 
         return redirect()->route('appointments.index')->with('success', 'Appointment booked!');
     }
@@ -58,6 +84,7 @@ class AppointmentController extends Controller
         $user = Auth::user();
 
         if ($user->role === 'admin' || (string) $appointment->user_id === (string) $user->id) {
+            AvailedService::where('appointment_id', (string) $appointment->id)->delete();
             $appointment->delete();
         }
 

@@ -9,19 +9,23 @@ class DoctorController extends Controller
 {
     public function index()
     {
-        $doctors = Doctor::orderBy('name')->get();
+        $doctors = Doctor::orderBy('last_name')->get();
         return view('doctors.index', compact('doctors'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'specialty' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'schedule' => ['nullable', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:50'],
+            'last_name' => ['required', 'string', 'max:50'],
+            'specialization' => ['required', 'string', 'max:100'],
+            'phone_num' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:100'],
+            'doctors_status' => ['nullable', 'string', 'max:50'],
+            'doctors_calendar' => ['nullable', 'array'],
         ]);
+
+        $data['doctors_status'] = $data['doctors_status'] ?? 'active';
 
         Doctor::create($data);
 

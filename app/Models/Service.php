@@ -9,10 +9,24 @@ class Service extends Model
     protected $connection = 'mongodb';
     protected $collection = 'services';
 
+    const UPDATED_AT = null;
+
     protected $fillable = [
-        'name',
+        'service_name',
         'description',
-        'price',
         'duration_minutes',
+        'service_status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'duration_minutes' => 'integer',
+        ];
+    }
+
+    public function doctorServices()
+    {
+        return $this->hasMany(DoctorService::class, 'service_id', '_id');
+    }
 }

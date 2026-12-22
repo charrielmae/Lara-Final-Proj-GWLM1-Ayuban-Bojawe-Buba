@@ -9,18 +9,20 @@ class ServiceController extends Controller
 {
     public function index()
     {
-        $services = Service::orderBy('name')->get();
+        $services = Service::orderBy('service_name')->get();
         return view('services.index', compact('services'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:500'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'service_name' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
             'duration_minutes' => ['required', 'integer', 'min:5'],
+            'service_status' => ['nullable', 'string', 'max:50'],
         ]);
+
+        $data['service_status'] = $data['service_status'] ?? 'active';
 
         Service::create($data);
 

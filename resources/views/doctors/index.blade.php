@@ -15,15 +15,20 @@
         </div>
     @endif
 
+    @if (in_array(auth()->user()->role, ['admin', 'staff']))
     <div class="bg-white border border-[#eadfe3] rounded-2xl p-6">
         <h2 class="text-base font-bold mb-4">Add Doctor</h2>
         <form method="POST" action="{{ route('doctors.store') }}" class="grid md:grid-cols-3 gap-4">
             @csrf
-            <input type="text" name="name" placeholder="Full Name" required
+            <input type="text" name="first_name" placeholder="First Name" required
                    class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
-            <input type="text" name="specialty" placeholder="Specialty" required
+            <input type="text" name="last_name" placeholder="Last Name" required
                    class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
-            <input type="text" name="schedule" placeholder="Schedule (e.g. Mon-Fri 9AM-5PM)"
+            <input type="text" name="specialization" placeholder="Specialization" required
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="text" name="phone_num" placeholder="Phone Number"
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="email" name="email" placeholder="Email"
                    class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
             <div class="md:col-span-3">
                 <button type="submit"
@@ -33,22 +38,25 @@
             </div>
         </form>
     </div>
+    @endif
 
     <div class="grid md:grid-cols-3 gap-4">
         @forelse ($doctors as $doctor)
             <div class="bg-white border border-[#eadfe3] rounded-2xl p-5 flex flex-col justify-between">
                 <div>
-                    <h3 class="font-bold text-base text-[#1f1318]">{{ $doctor->name }}</h3>
-                    <p class="text-xs font-semibold text-[#6b1d3a] mt-0.5">{{ $doctor->specialty }}</p>
-                    @if ($doctor->schedule)
-                        <p class="text-xs text-[#735c65] mt-2">{{ $doctor->schedule }}</p>
+                    <h3 class="font-bold text-base text-[#1f1318]">Dr. {{ $doctor->first_name }} {{ $doctor->last_name }}</h3>
+                    <p class="text-xs font-semibold text-[#6b1d3a] mt-0.5">{{ $doctor->specialization }}</p>
+                    @if ($doctor->email)
+                        <p class="text-xs text-[#735c65] mt-2">{{ $doctor->email }}</p>
                     @endif
                 </div>
+                @if (in_array(auth()->user()->role, ['admin', 'staff']))
                 <form method="POST" action="{{ route('doctors.destroy', $doctor->id) }}" class="mt-4 pt-3 border-t border-[#eadfe3]">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Remove</button>
                 </form>
+                @endif
             </div>
         @empty
             <p class="text-sm text-[#735c65]">No doctors added yet.</p>

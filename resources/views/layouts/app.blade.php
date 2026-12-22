@@ -38,6 +38,14 @@
                           {{ request()->routeIs('services.*') ? 'bg-[#6b1d3a] text-white' : 'text-[#735c65] hover:bg-[#f9eef2] hover:text-[#1f1318]' }}">
                     Services
                 </a>
+
+                @if (in_array(auth()->user()->role, ['admin', 'staff']))
+                    <a href="{{ route('staff.index') }}"
+                       class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition
+                              {{ request()->routeIs('staff.*') ? 'bg-[#6b1d3a] text-white' : 'text-[#735c65] hover:bg-[#f9eef2] hover:text-[#1f1318]' }}">
+                        Staff Desk
+                    </a>
+                @endif
             </nav>
         </div>
 

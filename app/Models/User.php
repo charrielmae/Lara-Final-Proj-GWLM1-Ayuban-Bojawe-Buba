@@ -16,20 +16,39 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'email',
-        'password',
+        'phone_number',
+        'password_hash',
         'role',
+        'account_status',
+        'failed_login_attempts',
+        'locked_until',
+        'must_change_password',
+        'password_change_at',
     ];
 
     protected $hidden = [
         'password',
+        'password_hash',
         'remember_token',
     ];
+
+    public function getAuthPassword(): string
+    {
+        return (string) ($this->password_hash ?: $this->password);
+    }
 
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'failed_login_attempts' => 'integer',
+            'locked_until' => 'datetime',
+            'must_change_password' => 'boolean',
+            'password_change_at' => 'datetime',
         ];
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class, 'user_id', '_id');
     }
 }

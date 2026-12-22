@@ -17,8 +17,16 @@ class AuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
+            $user = Auth::user();
+            $user->update(['failed_login_attempts' => 0, 'locked_until' => null]);
             $request->session()->regenerate();
+
             return redirect()->route('appointments.index');
+        }
+
+        $user = User::where('email', $credentials['email'])->first();
+        if ($user) {
+            $user->increment('failed_login_attempts');
         }
 
         return back()->withErrors([
@@ -29,9 +37,10 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'first_name' => ['required', 'string', 'max:50'],
+            'last_name' => ['required', 'string', 'max:50'],
+            'email' => ['required', 'email', 'max:100', 'unique:users,email'],
+            'phone_number' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'min:6', 'confirmed'],
         ]);
 
@@ -39,8 +48,12 @@ class AuthController extends Controller
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'email' => $data['email'],
-            'password' => Hash::make($data['password']),
+            'phone_number' => $data['phone_number'] ?? null,
+            'password_hash' => Hash::make($data['password']),
             'role' => 'customer',
+            'account_status' => 'active',
+            'failed_login_attempts' => 0,
+            'must_change_password' => false,
         ]);
 
         Auth::login($user);
