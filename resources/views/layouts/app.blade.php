@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Burgundy Suite Clinic')</title>
+    <title>@yield('title', 'AHC Medical Clinic')</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
@@ -14,7 +14,7 @@
         <div>
             <!-- Clinic Brand Header -->
             <div class="pb-5 mb-5 border-b border-[#eadfe3]">
-                <span class="font-extrabold text-lg text-[#6b1d3a] block">Burgundy Suite</span>
+                <span class="font-extrabold text-lg text-[#6b1d3a] block">A•H•C Medical Clinic</span>
                 <span class="text-xs text-[#735c65]">
                     {{ auth()->user()->role === 'admin' ? 'Admin & Staff Portal' : 'Customer & Patient Portal' }}
                 </span>

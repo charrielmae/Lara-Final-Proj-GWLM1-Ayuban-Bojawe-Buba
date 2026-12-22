@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Doctors — Burgundy Suite Clinic')
+@section('title', 'Doctors — AHC Medical Clinic')
 
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6">

@@ -14,8 +14,8 @@
     <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 shrink-0">
         <div>
             <div class="flex items-center gap-3 px-2 mb-8">
-                <div class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold">
-                    C+
+                <div class="w-11 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-xs tracking-tight">
+                    A•H•C
                 </div>
                 <div>
                     <h1 class="font-bold text-slate-900 leading-tight">CareSync Doctor</h1>

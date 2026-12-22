@@ -10,8 +10,11 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ServiceController;
 use Illuminate\Support\Facades\Route;
 
-// Public Landing & Auth
+// Public Landing & Auth (3 Portals: Customer, Doctor, Admin)
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/customer/login', [AuthController::class, 'showPortal'])->defaults('portal', 'customer')->name('portal.customer');
+Route::get('/doctor/login', [AuthController::class, 'showPortal'])->defaults('portal', 'doctor')->name('portal.doctor');
+Route::get('/admin/login', [AuthController::class, 'showPortal'])->defaults('portal', 'admin')->name('portal.admin');
 Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::post('/register', [AuthController::class, 'register'])->name('register');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
