@@ -1,85 +1,66 @@
-@extends('layouts.temp')
+@extends('layouts.app')
 
-@section('title', 'Doctors & Schedules')
+@section('title', 'Doctors — AHC Medical Clinic')
 
 @section('content')
-<div class="rounded-2xl border border-[#eadfe3] bg-white mb-4 p-4 text-sm">
-    <span class="font-bold">On duty today ({{ now()->format('l') }}):</span>
-    {{ $onDuty->pluck('full_name')->join(', ') ?: 'No doctors scheduled' }}
-</div>
+<div class="max-w-5xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-2xl font-extrabold text-[#1f1318] dark:text-[#A83D5A]">Doctors</h1>
+        <p class="text-sm text-[#735c65]">Manage clinic doctors stored in MongoDB.</p>
+    </div>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <form method="GET" action="{{ route('doctors.index') }}" class="flex flex-wrap gap-2">
-        <input type="search" name="search" value="{{ request('search') }}" placeholder="Search doctor or specialization" class="w-full rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2.5 text-sm focus:border-[#6b1d3a] focus:outline-none !w-72">
-        <select name="day" class="w-full rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2.5 text-sm focus:border-[#6b1d3a] focus:outline-none !w-40" onchange="this.form.submit()">
-            <option value="">Day: Any</option>
-            @foreach ($days as $day)
-                <option value="{{ $day }}" @selected(request('day') === $day)>{{ $day }}</option>
-            @endforeach
-        </select>
-        <button class="rounded-xl border border-[#eadfe3] bg-white px-4 py-2 text-sm font-semibold">Search</button>
-    </form>
-    @if (! auth()->check() || auth()->user()->role === 'admin')
-        <a href="{{ route('doctors.create') }}" class="rounded-xl bg-[#6b1d3a] hover:bg-[#52142b] px-5 py-2.5 text-sm font-semibold text-white">+ Add Doctor</a>
+    @if (session('success'))
+        <div class="p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
+            {{ session('success') }}
+        </div>
     @endif
-</div>
 
-<div class="rounded-2xl border border-[#eadfe3] bg-white overflow-x-auto">
-    <table class="w-full text-left text-sm">
-        <thead class="border-b border-[#eadfe3] bg-[#faf6f8] text-xs uppercase text-[#735c65]">
-            <tr>
-                @foreach (['Doctor', 'Specialization', 'Available days', 'Hours', 'Fee', 'Status', 'Actions'] as $heading)
-                    <th class="p-3">{{ $heading }}</th>
-                @endforeach
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($doctors as $doctor)
-                @php
-                    $rows = $doctor->doctorServices;
-                    $start = $rows->min('avail_start_time');
-                    $end = $rows->max('avail_end_time');
-                @endphp
-                <tr class="border-t border-[#eadfe3]">
-                    <td class="p-3 font-bold">{{ $doctor->full_name }}</td>
-                    <td class="p-3">{{ $doctor->specialization }}</td>
-                    <td class="whitespace-nowrap p-3">
-                        @foreach ($days as $day)
-                            <span @class(['rounded-md px-1.5 py-0.5 text-[11px] font-bold', 'bg-[#6b1d3a] text-white' => $rows->contains('day_of_week', $day), 'bg-[#f9eef2] text-[#735c65]' => ! $rows->contains('day_of_week', $day)])>{{ substr($day, 0, 3) }}</span>
-                        @endforeach
-                    </td>
-                    <td class="whitespace-nowrap p-3">
-                        {{ $start ? \Carbon\Carbon::parse($start)->format('g:i A') . ' - ' . \Carbon\Carbon::parse($end)->format('g:i A') : 'Not set' }}
-                    </td>
-                    <td class="p-3">&#8369;{{ number_format($doctor->consultation_fee, 2) }}</td>
-                    <td class="p-3">
-                        @if (! auth()->check() || auth()->user()->role === 'admin')
-                            <form method="POST" action="{{ route('doctors.toggle', $doctor) }}">
-                                @csrf
-                                @method('PATCH')
-                                <button title="Click to change" @class(['rounded-full px-3 py-1 text-xs font-bold', 'bg-emerald-100 text-emerald-800' => $doctor->doctors_status === 'Active', 'bg-gray-100 text-gray-600' => $doctor->doctors_status !== 'Active'])>{{ $doctor->doctors_status }}</button>
-                            </form>
-                        @else
-                            {{ $doctor->doctors_status }}
-                        @endif
-                    </td>
-                    <td class="whitespace-nowrap p-3 text-xs font-bold">
-                        <a href="{{ route('doctors.show', $doctor) }}" class="mr-3 text-[#6b1d3a] hover:underline">View</a>
-                        @if (! auth()->check() || auth()->user()->role === 'admin')
-                            <a href="{{ route('doctors.edit', $doctor) }}" class="mr-3 hover:underline">Edit</a>
-                            <form method="POST" action="{{ route('doctors.destroy', $doctor) }}" class="inline" data-confirm="Delete {{ $doctor->full_name }} and all schedules?">
-                                @csrf
-                                @method('DELETE')
-                                <button class="text-red-600 hover:underline">Delete</button>
-                            </form>
-                        @endif
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="7" class="p-6 text-center text-[#735c65]">No doctors found.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+    @if (in_array(auth()->user()->role, ['admin', 'staff']))
+    <div class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-6">
+        <h2 class="text-base font-bold mb-4">Add Doctor</h2>
+        <form method="POST" action="{{ route('doctors.store') }}" class="grid md:grid-cols-3 gap-4">
+            @csrf
+            <input type="text" name="first_name" placeholder="First Name" required
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="text" name="last_name" placeholder="Last Name" required
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="text" name="specialization" placeholder="Specialization" required
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="text" name="phone_num" placeholder="Phone Number"
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <input type="email" name="email" placeholder="Email"
+                   class="px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
+            <div class="md:col-span-3">
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold hover:bg-[#54152d] transition">
+                    Add Doctor
+                </button>
+            </div>
+        </form>
+    </div>
+    @endif
+
+    <div class="grid md:grid-cols-3 gap-4">
+        @forelse ($doctors as $doctor)
+            <div class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-5 flex flex-col justify-between transition-shadow duration-200 hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.45)]">
+                <div>
+                    <h3 class="font-bold text-base text-[#1f1318]">Dr. {{ $doctor->first_name }} {{ $doctor->last_name }}</h3>
+                    <p class="text-xs font-semibold text-[#6b1d3a] mt-0.5">{{ $doctor->specialization }}</p>
+                    @if ($doctor->email)
+                        <p class="text-xs text-[#735c65] mt-2">{{ $doctor->email }}</p>
+                    @endif
+                </div>
+                @if (in_array(auth()->user()->role, ['admin', 'staff']))
+                <form method="POST" action="{{ route('doctors.destroy', $doctor->id) }}" class="mt-4 pt-3 border-t border-[#eadfe3]">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Remove</button>
+                </form>
+                @endif
+            </div>
+        @empty
+            <p class="text-sm text-[#735c65]">No doctors added yet.</p>
+        @endforelse
+    </div>
 </div>
-<div class="mt-4">{{ $doctors->links() }}</div>
 @endsection

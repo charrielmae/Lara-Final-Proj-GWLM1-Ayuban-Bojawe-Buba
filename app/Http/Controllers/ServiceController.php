@@ -2,68 +2,37 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AvailedService;
 use App\Models\Service;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class ServiceController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $search = trim((string) $request->query('search'));
-
-        $services = Service::query()
-            ->when($search !== '', fn ($q) => $q->where('service_name', 'like', "%$search%"))
-            ->orderBy('service_name')
-            ->paginate(10)
-            ->withQueryString();
-
+        $services = Service::orderBy('service_name')->get();
         return view('services.index', compact('services'));
     }
 
     public function store(Request $request)
     {
-        $service = Service::create($this->validated($request));
-
-        return redirect()->route('services.index')->with('success', "{$service->service_name} added.");
-    }
-
-    public function edit(Service $service)
-    {
-        return view('services.edit', compact('service'));
-    }
-
-    public function update(Request $request, Service $service)
-    {
-        $service->update($this->validated($request));
-
-        return redirect()->route('services.index')->with('success', "{$service->service_name} updated.");
-    }
-
-    public function destroy(Service $service)
-    {
-        $booked = class_exists(AvailedService::class)
-            && AvailedService::whereIn('doctor_services_id', $service->doctorServices()->pluck('doctor_services_id'))->exists();
-
-        if ($booked) {
-            return back()->withErrors("{$service->service_name} has bookings. Set it to Inactive instead.");
-        }
-
-        $name = $service->service_name;
-        $service->delete();
-
-        return redirect()->route('services.index')->with('success', "$name deleted.");
-    }
-
-    private function validated(Request $request): array
-    {
-        return $request->validate([
+        $data = $request->validate([
             'service_name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
-            'duration_minutes' => ['required', 'integer', 'min:5', 'max:480'],
-            'default_price' => ['required', 'numeric', 'min:0', 'max:99999999'],
-            'service_status' => ['required', Rule::in(['Active', 'Inactive'])],
+            'duration_minutes' => ['required', 'integer', 'min:5'],
+            'service_status' => ['nullable', 'string', 'max:50'],
         ]);
+
+        $data['service_status'] = $data['service_status'] ?? 'active';
+
+        Service::create($data);
+
+        return redirect()->route('services.index')->with('success', 'Service added!');
+    }
+
+    public function destroy(string $id)
+    {
+        Service::findOrFail($id)->delete();
+
+        return redirect()->route('services.index')->with('success', 'Service removed.');
     }
 }

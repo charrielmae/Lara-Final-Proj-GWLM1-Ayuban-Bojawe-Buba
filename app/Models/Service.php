@@ -2,20 +2,31 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Service extends Model
 {
-    protected $primaryKey = 'service_id';
+    protected $connection = 'mongodb';
+    protected $collection = 'services';
+
+    const UPDATED_AT = null;
 
     protected $fillable = [
-        'service_name', 'description', 'duration_minutes', 'default_price', 'service_status',
+        'service_name',
+        'description',
+        'duration_minutes',
+        'service_status',
     ];
 
-    protected $casts = ['default_price' => 'decimal:2'];
+    protected function casts(): array
+    {
+        return [
+            'duration_minutes' => 'integer',
+        ];
+    }
 
     public function doctorServices()
     {
-        return $this->hasMany(DoctorService::class, 'service_id');
+        return $this->hasMany(DoctorService::class, 'service_id', '_id');
     }
 }

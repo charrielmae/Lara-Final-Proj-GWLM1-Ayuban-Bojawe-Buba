@@ -2,31 +2,53 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use MongoDB\Laravel\Auth\User as Authenticatable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    protected $connection = 'mongodb';
+    protected $collection = 'users';
+
+    protected $fillable = [
+        'first_name',
+        'last_name',
+        'email',
+        'phone_number',
+        'password_hash',
+        'role',
+        'account_status',
+        'failed_login_attempts',
+        'locked_until',
+        'must_change_password',
+        'password_change_at',
+    ];
+
+    protected $hidden = [
+        'password',
+        'password_hash',
+        'remember_token',
+    ];
+
+    public function getAuthPassword(): string
+    {
+        return (string) ($this->password_hash ?: $this->password);
+    }
+
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'failed_login_attempts' => 'integer',
+            'locked_until' => 'datetime',
+            'must_change_password' => 'boolean',
+            'password_change_at' => 'datetime',
         ];
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class, 'user_id', '_id');
     }
 }

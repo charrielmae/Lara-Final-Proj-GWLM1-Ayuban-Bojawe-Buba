@@ -2,50 +2,35 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AvailedService;
-use App\Models\Doctor;
 use App\Models\DoctorService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class DoctorServiceController extends Controller
 {
-    // Saves one row per ticked day. Saving the same service and day again updates it.
-    public function store(Request $request, Doctor $doctor)
+    public function store(Request $request)
     {
         $data = $request->validate([
-            'service_id' => ['required', 'exists:services,service_id'],
-            'days' => ['required', 'array'],
-            'days.*' => [Rule::in(DoctorController::DAYS)],
-            'avail_start_time' => ['required', 'date_format:H:i'],
-            'avail_end_time' => ['required', 'date_format:H:i', 'after:avail_start_time'],
-            'slot_interval_time' => ['required', 'integer', 'min:5', 'max:240'],
+            'doctor_id' => ['required', 'string'],
+            'service_id' => ['required', 'string'],
+            'scope' => ['nullable', 'string', 'max:50'],
+            'day_of_week' => ['nullable', 'string', 'max:20'],
+            'avail_start_time' => ['nullable', 'string'],
+            'avail_end_time' => ['nullable', 'string'],
+            'slot_interval_time' => ['nullable', 'integer', 'min:5'],
+            'availability_status' => ['nullable', 'string', 'max:50'],
         ]);
 
-        foreach ($data['days'] as $day) {
-            DoctorService::updateOrCreate(
-                ['doctor_id' => $doctor->doctor_id, 'service_id' => $data['service_id'], 'day_of_week' => $day],
-                [
-                    'avail_start_time' => $data['avail_start_time'],
-                    'avail_end_time' => $data['avail_end_time'],
-                    'slot_interval_time' => $data['slot_interval_time'],
-                    'availability_status' => $doctor->doctors_status === 'Active' ? 'Available' : 'Unavailable',
-                ]
-            );
-        }
+        $data['availability_status'] = $data['availability_status'] ?? 'available';
 
-        return back()->with('success', 'Schedule saved.');
+        DoctorService::create($data);
+
+        return back()->with('success', 'Doctor service schedule added!');
     }
 
-    public function destroy(DoctorService $doctorService)
+    public function destroy(string $id)
     {
-        if (class_exists(AvailedService::class)
-            && AvailedService::where('doctor_services_id', $doctorService->doctor_services_id)->exists()) {
-            return back()->withErrors('This schedule has bookings, so it cannot be removed.');
-        }
+        DoctorService::findOrFail($id)->delete();
 
-        $doctorService->delete();
-
-        return back()->with('success', 'Schedule removed.');
+        return back()->with('success', 'Doctor service schedule removed.');
     }
 }
