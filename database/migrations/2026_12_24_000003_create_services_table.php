@@ -13,8 +13,8 @@ return new class extends Migration
             $table->string('service_name', 100);
             $table->text('description')->nullable();
             $table->integer('duration_minutes');
-            $table->decimal('price', 10, 2)->default(0);
-            $table->string('service_status', 50)->default('active');
+            $table->decimal('default_price', 10, 2)->default(0);
+            $table->string('service_status', 50)->default('Active');
             $table->timestamps();
         });
     }

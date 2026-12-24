@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('phone_num', 20)->nullable();
             $table->string('email', 100)->nullable()->unique();
             $table->decimal('consultation_fee', 10, 2)->default(0);
-            $table->string('doctors_status', 50)->default('active');
+            $table->string('doctors_status', 50)->default('Active');
             $table->json('doctors_calendar')->nullable();
             $table->timestamps();
         });

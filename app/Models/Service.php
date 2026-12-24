@@ -9,10 +9,10 @@ class Service extends Model
     protected $primaryKey = 'service_id';
 
     protected $fillable = [
-        'service_name', 'description', 'duration_minutes', 'price', 'service_status',
+        'service_name', 'description', 'duration_minutes', 'default_price', 'service_status',
     ];
 
-    protected $casts = ['price' => 'decimal:2'];
+    protected $casts = ['default_price' => 'decimal:2'];
 
     public function doctorServices()
     {

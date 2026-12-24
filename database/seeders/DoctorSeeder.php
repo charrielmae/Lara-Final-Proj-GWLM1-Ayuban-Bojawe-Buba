@@ -11,16 +11,16 @@ class DoctorSeeder extends Seeder
     {
         // first, last, specialization, fee, status
         $doctors = [
-            ['Elena', 'Cabrera', 'Internal Medicine', 500, 'active'],
-            ['Roberto', 'Lim', 'Cardiology', 800, 'active'],
-            ['Anna Marie', 'Ocampo', 'Pediatrics', 450, 'active'],
-            ['Victor', 'Salazar', 'Radiology', 600, 'active'],
-            ['Carmela', 'Uy', 'OB-Gynecology', 700, 'active'],
-            ['Jose', 'Paredes', 'Family Medicine', 400, 'inactive'],
-            ['Miguel', 'Santiago', 'Dermatology', 650, 'active'],
-            ['Patricia', 'Gomez', 'ENT', 550, 'active'],
-            ['Andres', 'Villar', 'Orthopedics', 750, 'active'],
-            ['Sofia', 'Aquino', 'Ophthalmology', 600, 'active'],
+            ['Elena', 'Cabrera', 'Internal Medicine', 500, 'Active'],
+            ['Roberto', 'Lim', 'Cardiology', 800, 'Active'],
+            ['Anna Marie', 'Ocampo', 'Pediatrics', 450, 'Active'],
+            ['Victor', 'Salazar', 'Radiology', 600, 'Active'],
+            ['Carmela', 'Uy', 'OB-Gynecology', 700, 'Active'],
+            ['Jose', 'Paredes', 'Family Medicine', 400, 'Inactive'],
+            ['Miguel', 'Santiago', 'Dermatology', 650, 'Active'],
+            ['Patricia', 'Gomez', 'ENT', 550, 'Active'],
+            ['Andres', 'Villar', 'Orthopedics', 750, 'Active'],
+            ['Sofia', 'Aquino', 'Ophthalmology', 600, 'Active'],
         ];
 
         foreach ($doctors as [$first, $last, $specialization, $fee, $status]) {
