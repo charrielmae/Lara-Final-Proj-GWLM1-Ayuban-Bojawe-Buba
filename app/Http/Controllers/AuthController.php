@@ -20,7 +20,10 @@ class AuthController extends Controller
             $portal = 'customer';
         }
 
-        return view('landing', compact('portal'));
+        return response()
+            ->view('landing', compact('portal'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     public function login(Request $request)

@@ -12,6 +12,9 @@ class LandingController extends Controller
             return redirect()->route('appointments.index');
         }
 
-        return view('landing');
+        return response()
+            ->view('landing')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 }

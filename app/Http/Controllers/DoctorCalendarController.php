@@ -26,6 +26,7 @@ class DoctorCalendarController extends Controller
         if ($doctor) {
             $appts = Appointment::with(['patient', 'availedServices.doctorService.service'])
                 ->where('doctor_id', (string) $doctor->id)
+                ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
                 ->get();
 
             foreach ($appts as $a) {
