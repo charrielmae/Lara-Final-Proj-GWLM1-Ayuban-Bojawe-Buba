@@ -1,5 +1,7 @@
 @php
     $colors = [
+        'pending' => 'bg-orange-100 text-orange-900',
+        'declined' => 'bg-red-50 text-red-700',
         'completed' => 'bg-green-50 text-green-800',
         'cancelled' => 'bg-red-50 text-red-700',
         'no_show' => 'bg-slate-100 text-slate-700',

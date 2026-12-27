@@ -11,11 +11,17 @@ class Appointment extends Model
     protected $connection = 'mongodb';
     protected $collection = 'appointments';
 
-    const STATUSES = ['scheduled', 'rescheduled', 'checked_in', 'completed', 'cancelled', 'no_show'];
+    // At most this many approved appointments per day, for the whole clinic.
+    const DAILY_LIMIT = 100;
 
-    // Not yet arrived: can still be edited, reminded and checked in.
-    // "pending" is the status used by bookings made before this module.
-    const OPEN = ['scheduled', 'rescheduled', 'pending'];
+    const STATUSES = ['pending', 'declined', 'scheduled', 'rescheduled', 'checked_in', 'completed', 'cancelled', 'no_show'];
+
+    // Waiting for the admin ("pending"), refused, or called off.
+    // Every other status means that the admin approved the booking.
+    const NOT_APPROVED = ['pending', 'declined', 'cancelled'];
+
+    // Approved and not yet arrived: can be reminded and checked in.
+    const OPEN = ['scheduled', 'rescheduled'];
 
     // Arrived and not finished. "waiting", "priority_waiting" and
     // "in_consultation" are set from the doctor dashboard.
@@ -27,6 +33,8 @@ class Appointment extends Model
         'user_id',
         'doctor_id',
         'created_by',
+        'approved_by',
+        'approved_at',
         'appointment_date',
         'start_time',
         'end_time',
@@ -49,6 +57,7 @@ class Appointment extends Model
             'queue_number' => 'integer',
             'priority_number' => 'integer',
             'consultation_fee_at_booking' => 'float',
+            'approved_at' => 'datetime',
             'checked_in_at' => 'datetime',
             'reminder_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
@@ -90,9 +99,34 @@ class Appointment extends Model
         return $this->belongsTo(User::class, 'checked_in_by', '_id');
     }
 
+    public function approvedBy()
+    {
+        return $this->belongsTo(User::class, 'approved_by', '_id');
+    }
+
     public function availedServices()
     {
         return $this->hasMany(AvailedService::class, 'appointment_id', '_id');
+    }
+
+    // How many approved appointments a date already has.
+    public static function approvedOn(string $date, ?string $ignoreId = null): int
+    {
+        return self::where('appointment_date', $date)
+            ->whereNotIn('appointment_status', self::NOT_APPROVED)
+            ->when($ignoreId, fn ($query) => $query->where('_id', '!=', $ignoreId))
+            ->count();
+    }
+
+    public function isPending(): bool
+    {
+        return $this->appointment_status === 'pending';
+    }
+
+    // Can still be edited or cancelled.
+    public function isEditable(): bool
+    {
+        return $this->isPending() || $this->isOpen();
     }
 
     public function isOpen(): bool
