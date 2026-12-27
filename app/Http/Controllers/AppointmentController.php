@@ -3,91 +3,289 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
-use App\Models\AvailedService;
 use App\Models\Doctor;
-use App\Models\DoctorService;
-use App\Models\Service;
+use App\Models\Patient;
+use App\Support\AppointmentBooking;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
+// Who may open each page is set in routes/member3.php.
 class AppointmentController extends Controller
 {
-    public function index()
+    // Admin and staff see every appointment. A customer sees only their own.
+    public function index(Request $request)
     {
-        $user = Auth::user();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', 'in:'.implode(',', Appointment::STATUSES)],
+            'doctor_id' => ['nullable', 'string'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
 
-        $appointments = $user->role === 'admin'
-            ? Appointment::with(['user', 'doctor', 'availedServices.doctorService.service'])
-                ->orderBy('appointment_date', 'desc')
-                ->get()
-            : Appointment::with(['user', 'doctor', 'availedServices.doctorService.service'])
-                ->where('user_id', (string) $user->id)
-                ->orderBy('appointment_date', 'desc')
-                ->get();
+        $query = Appointment::with(['user', 'patient', 'doctor', 'availedServices']);
 
-        $doctors = Doctor::where('doctors_status', 'active')->orderBy('last_name')->get();
-        $services = Service::where('service_status', 'active')->orderBy('service_name')->get();
-        $doctorServices = DoctorService::with(['doctor', 'service'])->get();
+        if (! $this->isStaff()) {
+            $query->where('user_id', (string) Auth::id());
+        }
 
-        return view('appointments.index', compact('appointments', 'doctors', 'services', 'doctorServices'));
+        if ($search = trim($filters['search'] ?? '')) {
+            $query->where(function ($query) use ($search) {
+                $query->where('appointment_code', 'like', "%$search%");
+
+                if ($this->isStaff()) {
+                    $query->orWhereIn('patient_id', $this->patientIdsMatching($search));
+                }
+            });
+        }
+
+        $appointments = $query
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('appointment_status', $status))
+            ->when($filters['doctor_id'] ?? null, fn ($query, $id) => $query->where('doctor_id', $id))
+            ->when($filters['date_from'] ?? null, fn ($query, $date) => $query->where('appointment_date', '>=', $date))
+            ->when($filters['date_to'] ?? null, fn ($query, $date) => $query->where('appointment_date', '<=', $date))
+            ->orderBy('appointment_date', 'desc')
+            ->orderBy('start_time')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('appointments.index', [
+            'appointments' => $appointments,
+            'doctors' => Doctor::orderBy('last_name')->get(),
+            'filters' => $filters,
+            'isStaff' => $this->isStaff(),
+        ]);
     }
 
-    public function store(Request $request)
+    public function create()
+    {
+        return view('appointments.create', $this->formData());
+    }
+
+    public function store(Request $request, AppointmentBooking $booking)
+    {
+        $data = $this->validateForm($request);
+
+        if (! $this->isStaff()) {
+            $data['user_id'] = (string) Auth::id();
+        }
+
+        $appointment = $booking->save($data, Auth::user());
+
+        return redirect()->route('appointments.show', $appointment)
+            ->with('success', "Appointment {$appointment->appointment_code} booked.");
+    }
+
+    public function show(Appointment $appointment)
+    {
+        $this->canSee($appointment);
+        $appointment->load(['user', 'patient', 'doctor', 'checkedInBy', 'availedServices.doctorService.service']);
+
+        // Services that can still be added while the patient is at the clinic.
+        $addable = collect();
+        if ($this->isStaff() && $appointment->hasArrived()) {
+            $taken = $appointment->availedServices->pluck('doctorService.service_id');
+            $addable = AppointmentBooking::schedulesOf($appointment->doctor_id)
+                ->unique('service_id')
+                ->whereNotIn('service_id', $taken);
+        }
+
+        return view('appointments.show', [
+            'appointment' => $appointment,
+            'addable' => $addable,
+            'isStaff' => $this->isStaff(),
+        ]);
+    }
+
+    public function edit(Appointment $appointment)
+    {
+        if (! $appointment->isOpen()) {
+            return $this->notEditable($appointment);
+        }
+
+        return view('appointments.edit', $this->formData($appointment));
+    }
+
+    public function update(Request $request, Appointment $appointment, AppointmentBooking $booking)
+    {
+        if (! $appointment->isOpen()) {
+            return $this->notEditable($appointment);
+        }
+
+        $booking->save($this->validateForm($request, $appointment), Auth::user(), $appointment);
+
+        return redirect()->route('appointments.show', $appointment)
+            ->with('success', "Appointment {$appointment->appointment_code} updated.");
+    }
+
+    // Cancel, no-show or completed. A customer may only cancel their own booking.
+    public function updateStatus(Request $request, Appointment $appointment)
+    {
+        $this->canSee($appointment);
+
+        $status = $request->validate([
+            'appointment_status' => ['required', 'string', 'in:completed,cancelled,no_show'],
+        ])['appointment_status'];
+
+        abort_if(! $this->isStaff() && $status !== 'cancelled', 403);
+
+        // Completed needs a check-in first. The other two need a visit that has not started.
+        $allowed = $status === 'completed' ? $appointment->hasArrived() : $appointment->isOpen();
+
+        if (! $allowed) {
+            return back()->withErrors(['appointment_status' => "A {$appointment->status_label} appointment cannot be changed to ".str_replace('_', ' ', $status).'.']);
+        }
+
+        $appointment->update(['appointment_status' => $status]);
+
+        return back()->with('success', "Appointment {$appointment->appointment_code} marked as {$appointment->status_label}.");
+    }
+
+    public function destroy(Appointment $appointment)
+    {
+        $appointment->delete(); // its availed services are deleted by the model
+
+        return redirect()->route('appointments.index')
+            ->with('success', "Appointment {$appointment->appointment_code} deleted.");
+    }
+
+    // Used by the form's JavaScript to show if a slot is free before saving.
+    public function availability(Request $request, AppointmentBooking $booking)
     {
         $data = $request->validate([
             'doctor_id' => ['required', 'string'],
-            'doctor_services_id' => ['nullable', 'string'],
-            'appointment_date' => ['required', 'date'],
-            'start_time' => ['required', 'string'],
-            'end_time' => ['required', 'string'],
-            'priority_number' => ['nullable', 'integer', 'min:1'],
-            'remarks' => ['nullable', 'string'],
-            'quantity' => ['nullable', 'integer', 'min:1'],
-            'price_at_booking' => ['nullable', 'numeric', 'min:0'],
+            'appointment_date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'service_ids' => ['required', 'array'],
+            'service_ids.*' => ['string'],
+            'ignore' => ['nullable', 'string'],
         ]);
 
-        $user = Auth::user();
+        $slot = $booking->check(
+            Doctor::findOrFail($data['doctor_id']),
+            $data['appointment_date'],
+            $data['start_time'],
+            $data['service_ids'],
+            $data['ignore'] ?? null,
+        );
 
-        $nextQueue = Appointment::where('appointment_date', $data['appointment_date'])
-            ->where('doctor_id', $data['doctor_id'])
-            ->count() + 1;
-
-        $appointment = Appointment::create([
-            'user_id' => (string) $user->id,
-            'doctor_id' => $data['doctor_id'],
-            'appointment_date' => $data['appointment_date'],
-            'start_time' => $data['start_time'],
-            'end_time' => $data['end_time'],
-            'queue_number' => $nextQueue,
-            'priority_number' => $data['priority_number'] ?? $nextQueue,
-            'appointment_status' => 'pending',
-            'remarks' => $data['remarks'] ?? null,
-            'reminder_status' => 'pending',
+        return response()->json([
+            'problem' => $slot['problem'],
+            'end_time' => $slot['end_time'] ? Carbon::parse($slot['end_time'])->format('g:i A') : null,
         ]);
-
-        if (!empty($data['doctor_services_id'])) {
-            AvailedService::create([
-                'appointment_id' => (string) $appointment->id,
-                'doctor_services_id' => $data['doctor_services_id'],
-                'quantity' => $data['quantity'] ?? 1,
-                'price_at_booking' => $data['price_at_booking'] ?? 0.00,
-                'service_remarks' => $data['remarks'] ?? null,
-            ]);
-        }
-
-        return redirect()->route('appointments.index')->with('success', 'Appointment booked!');
     }
 
-    public function destroy(string $id)
+    private function validateForm(Request $request, ?Appointment $appointment = null): array
     {
-        $appointment = Appointment::findOrFail($id);
-        $user = Auth::user();
+        // An old appointment may keep its own date, but nobody can book a new past date.
+        $sameDate = $appointment && $request->input('appointment_date') === $appointment->appointment_date;
 
-        if ($user->role === 'admin' || (string) $appointment->user_id === (string) $user->id) {
-            AvailedService::where('appointment_id', (string) $appointment->id)->delete();
-            $appointment->delete();
+        $data = $request->validate([
+            'patient_id' => $this->isStaff() ? ['bail', 'required', 'string', $this->mustExist(Patient::class)] : ['exclude'],
+            'doctor_id' => ['bail', 'required', 'string', $this->mustExist(Doctor::class)],
+            'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : ['after_or_equal:today'])],
+            'start_time' => ['required', 'date_format:H:i'],
+            'service_ids' => ['required', 'array', 'min:1'],
+            'service_ids.*' => ['string'],
+            'quantities' => ['nullable', 'array'],
+            'quantities.*' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'reason_for_visit' => ['required', 'string', 'max:255'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'service_ids.required' => 'Choose at least one service.',
+            'appointment_date.after_or_equal' => 'The appointment date cannot be in the past.',
+        ], [
+            'patient_id' => 'patient',
+            'doctor_id' => 'doctor',
+            'quantities.*' => 'quantity',
+        ]);
+
+        // service id => quantity. Prices are never taken from the form.
+        $data['services'] = [];
+        foreach ($data['service_ids'] as $id) {
+            $data['services'][$id] = $data['quantities'][$id] ?? 1;
         }
 
-        return redirect()->route('appointments.index')->with('success', 'Appointment removed.');
+        return $data;
+    }
+
+    private function mustExist(string $model): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($model) {
+            if (! $model::find($value)) {
+                $fail('The selected :attribute was not found.');
+            }
+        };
+    }
+
+    // Everything the create and edit pages need.
+    private function formData(?Appointment $appointment = null): array
+    {
+        $doctors = AppointmentBooking::bookableDoctors();
+
+        // Fees and services per doctor, read by the JavaScript on the form.
+        $catalog = $doctors->mapWithKeys(fn ($doctor) => [(string) $doctor->id => [
+            'fee' => (float) ($doctor->consultation_fee ?? 0),
+            'services' => AppointmentBooking::schedulesOf((string) $doctor->id)
+                ->groupBy('service_id')
+                ->map(fn ($rows, $id) => [
+                    'id' => (string) $id,
+                    'name' => $rows[0]->service->service_name,
+                    'minutes' => $rows[0]->service->duration_minutes ?: 30,
+                    'price' => (float) ($rows[0]->service->default_price ?? 0),
+                    'days' => $rows->pluck('day_of_week')->filter()->map(fn ($day) => substr($day, 0, 3))->implode(', ') ?: 'Any day',
+                ])->values(),
+        ]]);
+
+        // On edit, show the prices that were saved when it was booked.
+        $booked = $appointment
+            ? $appointment->availedServices()->with('doctorService')->get()->filter(fn ($availed) => $availed->doctorService)
+            : collect();
+
+        return [
+            'appointment' => $appointment,
+            'isStaff' => $this->isStaff(),
+            'patients' => $this->isStaff() ? Patient::orderBy('last_name')->orderBy('first_name')->get() : collect(),
+            'doctors' => $doctors,
+            'catalog' => $catalog,
+            'saved' => [
+                'doctor_id' => $appointment?->doctor_id,
+                'fee' => (float) $appointment?->consultation_fee_at_booking,
+                'prices' => (object) $booked->mapWithKeys(fn ($availed) => [$availed->doctorService->service_id => (float) $availed->price_at_booking])->all(),
+            ],
+            'selected' => old('service_ids', $booked->pluck('doctorService.service_id')->all()),
+            'quantities' => (object) old('quantities', $booked->mapWithKeys(fn ($availed) => [$availed->doctorService->service_id => $availed->quantity])->all()),
+        ];
+    }
+
+    private function patientIdsMatching(string $search): array
+    {
+        // Every word must match, so "Paolo Navarro" and "Navarro" both work.
+        $query = Patient::query();
+        foreach (preg_split('/\s+/', $search) as $word) {
+            $query->where(fn ($query) => $query
+                ->where('first_name', 'like', "%$word%")
+                ->orWhere('last_name', 'like', "%$word%")
+                ->orWhere('patient_code', 'like', "%$word%"));
+        }
+
+        return $query->get()->map(fn ($patient) => (string) $patient->id)->all();
+    }
+
+    private function isStaff(): bool
+    {
+        return in_array(Auth::user()->role, ['admin', 'staff']);
+    }
+
+    private function canSee(Appointment $appointment): void
+    {
+        abort_unless($this->isStaff() || $appointment->user_id === (string) Auth::id(), 403);
+    }
+
+    private function notEditable(Appointment $appointment)
+    {
+        return redirect()->route('appointments.show', $appointment)
+            ->withErrors(['appointment_status' => "A {$appointment->status_label} appointment can no longer be edited."]);
     }
 }
