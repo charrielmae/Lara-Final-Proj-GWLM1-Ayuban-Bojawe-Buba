@@ -11,7 +11,7 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors" x-data="{ remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }">
+<body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors" x-data="{ activeTab: 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }">
 
 <div class="flex min-h-screen">
     <!-- Left Sidebar -->
@@ -28,34 +28,57 @@
             </div>
 
             <nav class="space-y-1 text-sm font-medium">
-                <a href="{{ route('doctor.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#6b1d3a] text-white">
+                <button type="button" @click="activeTab = 'dashboard'"
+                        :class="activeTab === 'dashboard' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
+                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>Dashboard</span>
-                </a>
-                <a href="#appointments" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100">
+                </button>
+                <button type="button" @click="activeTab = 'appointments'"
+                        :class="activeTab === 'appointments' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
+                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>My Appointments</span>
-                </a>
-                <a href="#appointments" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100">
-                    <span>Queue</span>
-                </a>
-                <a href="#calendar" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100">
+                </button>
+                <button type="button" @click="activeTab = 'calendar'"
+                        :class="activeTab === 'calendar' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
+                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>My Calendar</span>
-                </a>
-                <a href="#services" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100">
+                </button>
+                <button type="button" @click="activeTab = 'services'"
+                        :class="activeTab === 'services' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
+                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>My Services</span>
-                </a>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-100">
+                </button>
+                <button type="button" @click="activeTab = 'profile'"
+                        :class="activeTab === 'profile' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
+                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>Profile</span>
-                </a>
+                </button>
             </nav>
         </div>
 
-        <div class="pt-4 border-t border-[#eadfe3] dark:border-[#A83D5A]/40 flex items-center gap-3 px-2">
-            <div class="w-9 h-9 rounded-full bg-[#f9eef2] dark:bg-[#240A12] text-[#6b1d3a] dark:text-[#D98A9B] font-bold flex items-center justify-center text-sm">
-                {{ substr($doctor->first_name, 0, 1) }}{{ substr($doctor->last_name, 0, 1) }}
-            </div>
-            <div class="min-w-0">
-                <p class="text-sm font-semibold truncate">Dr. {{ $doctor->first_name }} {{ $doctor->last_name }}</p>
-                <p class="text-xs text-slate-500 truncate">{{ $doctor->specialization }}</p>
+        <!-- AvatarDropdown (Logout only) -->
+        <div class="pt-4 border-t border-[#eadfe3] dark:border-[#A83D5A]/40 relative" x-data="{ open: false }">
+            <button type="button" @click="open = !open"
+                    class="w-full flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-[#faf8f9] dark:hover:bg-[#240A12] transition text-left">
+                <div class="w-9 h-9 rounded-full bg-[#f9eef2] dark:bg-[#240A12] text-[#6b1d3a] dark:text-[#D98A9B] font-bold flex items-center justify-center text-sm shrink-0">
+                    {{ substr($doctor->first_name, 0, 1) }}{{ substr($doctor->last_name, 0, 1) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold truncate">Dr. {{ $doctor->first_name }} {{ $doctor->last_name }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-300 truncate">{{ $doctor->specialization }}</p>
+                </div>
+            </button>
+
+            <div x-show="open" @click.away="open = false" x-transition
+                 class="absolute bottom-full left-0 mb-2 w-40 rounded-xl border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#4A3A40] p-1.5 shadow-lg z-50"
+                 style="display: none;">
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit"
+                            class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-[#240A12] transition">
+                        Log out
+                    </button>
+                </form>
             </div>
         </div>
     </aside>
@@ -97,11 +120,11 @@
         <!-- Top Bar -->
 
         <!-- Grid Layout -->
-        <div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        <div x-show="activeTab !== 'profile'" class="grid grid-cols-1 xl:grid-cols-4 gap-6">
             <!-- Left 3 Columns -->
-            <div class="xl:col-span-3 space-y-6">
+            <div class="xl:col-span-3 space-y-6" x-show="['dashboard', 'appointments', 'queue'].includes(activeTab)">
                 <!-- Top KPI Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div x-show="activeTab === 'dashboard'" class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- Next in Line Card -->
                     <div class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm flex flex-col justify-between">
                         <div>
@@ -246,9 +269,9 @@
             </div>
 
             <!-- Right Sidebar Column (Calendar & Services) -->
-            <div class="space-y-6">
+            <div class="space-y-6" x-show="['dashboard', 'calendar', 'services'].includes(activeTab)">
                 <!-- My Calendar Card -->
-                <section id="calendar" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm"
+                <section x-show="['dashboard', 'calendar'].includes(activeTab)" id="calendar" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm"
                     x-data="{
                         month: new Date().getMonth(),
                         year: new Date().getFullYear(),
@@ -272,14 +295,14 @@
                     <h3 class="text-base font-bold text-slate-900 mb-3">My Calendar</h3>
 
                     <!-- Dropdown Caption Calendar (mode="single", captionLayout="dropdown") -->
-                    <div class="rounded-lg border border-slate-200 p-3 mb-3">
+                    <div class="rounded-lg border border-slate-200 dark:border-[#A83D5A]/40 p-3 mb-3">
                         <div class="flex items-center justify-between gap-2 mb-3">
-                            <select x-model.number="month" class="text-xs font-semibold text-slate-700 border border-slate-200 rounded-md px-2 py-1 bg-white">
+                            <select x-model.number="month" class="text-xs font-semibold text-slate-700 dark:text-white border border-slate-200 dark:border-[#A83D5A]/40 rounded-md px-2 py-1 bg-white dark:bg-[#240A12]">
                                 <template x-for="(m, idx) in months" :key="idx">
                                     <option :value="idx" x-text="m"></option>
                                 </template>
                             </select>
-                            <select x-model.number="year" class="text-xs font-semibold text-slate-700 border border-slate-200 rounded-md px-2 py-1 bg-white">
+                            <select x-model.number="year" class="text-xs font-semibold text-slate-700 dark:text-white border border-slate-200 dark:border-[#A83D5A]/40 rounded-md px-2 py-1 bg-white dark:bg-[#240A12]">
                                 <template x-for="y in [year - 1, year, year + 1, year + 2]" :key="y">
                                     <option :value="y" x-text="y"></option>
                                 </template>
@@ -323,7 +346,7 @@
                 </section>
 
                 <!-- My Services & Availability -->
-                <section id="services" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm">
+                <section x-show="['dashboard', 'services'].includes(activeTab)" id="services" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-5 shadow-sm">
                     <h3 class="text-base font-bold text-slate-900 mb-1">My Services & Availability</h3>
                     <p class="text-xs text-slate-500 mb-4">Toggle active services offered</p>
 
@@ -352,6 +375,27 @@
                     </div>
                 </section>
             </div>
+        </div>
+
+        <!-- Profile Tab -->
+        <div x-show="activeTab === 'profile'" class="max-w-lg bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 p-6 shadow-sm space-y-4" style="display: none;">
+            <div class="flex items-center gap-4">
+                <img src="{{ $doctor->profile_image ? asset($doctor->profile_image) : 'https://ui-avatars.com/api/?name=' . urlencode($doctor->first_name . ' ' . $doctor->last_name) . '&background=6b1d3a&color=fff&size=128' }}"
+                     alt="Doctor Profile" class="w-16 h-16 rounded-full object-cover border-2 border-[#6b1d3a]">
+                <div>
+                    <h3 class="text-lg font-bold text-[#1f1318] dark:text-white">Dr. {{ $doctor->first_name }} {{ $doctor->last_name }}</h3>
+                    <p class="text-xs font-semibold text-[#6b1d3a] dark:text-[#D98A9B]">{{ $doctor->specialization }}</p>
+                    <p class="text-xs text-[#735c65] dark:text-slate-300">{{ $doctor->email }}</p>
+                </div>
+            </div>
+            <form action="{{ route('doctors.photo', $doctor->id) }}" method="POST" enctype="multipart/form-data" class="pt-4 border-t border-[#eadfe3] dark:border-[#A83D5A]/40 space-y-2">
+                @csrf
+                <label class="block text-xs font-semibold text-[#735c65] dark:text-[#D98A9B]">Update Profile Photo</label>
+                <div class="flex items-center gap-2">
+                    <input type="file" name="profile_image" accept="image/*" required class="text-xs text-[#735c65] dark:text-slate-200">
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#6b1d3a] text-white text-xs font-semibold">Upload</button>
+                </div>
+            </form>
         </div>
     </main>
 </div>
