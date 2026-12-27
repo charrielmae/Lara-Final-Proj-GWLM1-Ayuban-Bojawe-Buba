@@ -32,7 +32,7 @@
                     <td class="p-3 font-bold">{{ $service->service_name }}</td>
                     <td class="p-3 text-xs text-[#735c65]">{{ $service->description }}</td>
                     <td class="p-3 text-xs">
-                        @forelse ($service->doctorServices->pluck('doctor')->filter()->unique('id') as $doctor)
+                        @forelse ($service->doctorServices->where('scope', '!=', 'removed')->pluck('doctor')->filter()->unique('id') as $doctor)
                             <a href="{{ route('doctors.show', $doctor) }}" class="block whitespace-nowrap font-semibold hover:underline">{{ $doctor->full_name }}</a>
                         @empty
                             <span class="text-[#735c65]">No doctor yet</span>

@@ -16,3 +16,22 @@
         @endforeach
     </select>
 </label>
+
+@php
+    $assigned = old('doctor_ids', $service
+        ? $service->doctorServices->where('scope', '!=', 'removed')->pluck('doctor_id')->map(fn ($id) => (string) $id)->all()
+        : []);
+@endphp
+<fieldset class="md:col-span-full">
+    <legend class="mb-1 text-xs font-semibold text-[#735c65]">Assigned doctors</legend>
+    <div class="flex flex-wrap gap-x-5 gap-y-2">
+        @forelse ($doctors as $doctor)
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="doctor_ids[]" value="{{ $doctor->id }}" @checked(in_array((string) $doctor->id, $assigned)) class="accent-[#6b1d3a]">
+                {{ $doctor->full_name }}
+            </label>
+        @empty
+            <span class="text-sm text-[#735c65]">Add a doctor first.</span>
+        @endforelse
+    </div>
+</fieldset>
