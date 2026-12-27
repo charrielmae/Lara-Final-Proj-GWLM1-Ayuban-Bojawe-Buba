@@ -26,7 +26,7 @@ class ServiceSeeder extends Seeder
         foreach ($services as [$name, $minutes, $price]) {
             Service::updateOrCreate(
                 ['service_name' => $name],
-                ['duration_minutes' => $minutes, 'default_price' => $price, 'service_status' => 'Active']
+                ['duration_minutes' => $minutes, 'default_price' => $price, 'service_status' => 'active']
             );
         }
     }
