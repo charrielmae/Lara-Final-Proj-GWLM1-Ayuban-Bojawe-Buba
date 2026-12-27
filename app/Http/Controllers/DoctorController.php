@@ -47,7 +47,7 @@ class DoctorController extends Controller
             'profile_image' => '/uploads/doctors/' . $filename,
         ]);
 
-        return redirect()->route('doctors.index')->with('success', 'Profile photo updated!');
+        return back()->with('success', 'Profile photo updated!');
     }
 
     public function destroy(string $id)
