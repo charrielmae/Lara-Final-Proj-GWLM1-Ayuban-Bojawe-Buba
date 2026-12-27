@@ -127,6 +127,19 @@
     </div>
 </form>
 
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<style>
+    .flatpickr-calendar { border: 1px solid #eadfe3; border-radius: 16px; box-shadow: 0 12px 30px rgba(107, 29, 58, .18); padding: 6px; width: 320px; }
+    .flatpickr-calendar.open { box-sizing: content-box; }
+    .flatpickr-months .flatpickr-month, .flatpickr-current-month, .flatpickr-weekdays, span.flatpickr-weekday { color: #6b1d3a; fill: #6b1d3a; font-weight: 700; }
+    .flatpickr-day { border-radius: 10px; }
+    .flatpickr-day.today { border-color: #6b1d3a; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #6b1d3a; border-color: #6b1d3a; color: #fff; }
+    .flatpickr-day:hover { background: #f9eef2; }
+    .flatpickr-day.flatpickr-disabled, .flatpickr-day.flatpickr-disabled:hover { color: #c9bcc1; text-decoration: line-through; background: transparent; }
+</style>
+
 <script>
     // The total here is only a preview. The server computes it again when saving.
     const catalog = @json($catalog);       // doctor id => { fee, services }
@@ -348,6 +361,27 @@
     }
     document.querySelectorAll('[name="patient_type"]').forEach((radio) => radio.addEventListener('change', () => { showPatientFields(); checkSlot(); }));
     showPatientFields();
+
+    // A nicer calendar. Days that cannot be booked are crossed out.
+    // If it cannot load, the browser's own date box is used.
+    if (window.flatpickr) {
+        const keptDate = @json($appointment?->appointment_date);
+        const picker = flatpickr('#date', {
+            dateFormat: 'Y-m-d',
+            minDate: byId('date').min || null,
+            allowInput: true, // keeps the "required" and error checks working
+            disableMobile: true,
+            disable: [(date) => {
+                const key = flatpickr.formatDate(date, 'Y-m-d');
+                if (key === keptDate) return false;
+                const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+                const doctor = currentDoctor();
+                return !clinicHours[weekday] || !!doctor && (doctor.leaves[key] === 'leave' || !doctor.duty[weekday]);
+            }],
+        });
+        byId('date').placeholder = 'Choose a date';
+        byId('doctor').addEventListener('change', () => picker.redraw());
+    }
 
     showServices();
     showDuty();
