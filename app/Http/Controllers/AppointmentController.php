@@ -192,13 +192,14 @@ class AppointmentController extends Controller
     private function validateForm(Request $request, ?Appointment $appointment = null): array
     {
         // An old appointment may keep its own date, but nobody can book a new past date.
+        // Admin and staff must also book at least one day ahead.
         $sameDate = $appointment && $request->input('appointment_date') === $appointment->appointment_date;
 
         $data = $request->validate([
             // Staff choose the customer. Customers always book for themselves.
             'user_id' => $this->isStaff() ? ['bail', 'required', 'string', $this->mustBeCustomer()] : ['exclude'],
             'doctor_id' => ['bail', 'required', 'string', $this->mustExist(Doctor::class)],
-            'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : ['after_or_equal:today'])],
+            'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : [$this->isStaff() ? 'after:today' : 'after_or_equal:today'])],
             'start_time' => ['required', 'date_format:H:i'],
             'service_ids' => ['required', 'array', 'min:1'],
             'service_ids.*' => ['string'],
@@ -209,6 +210,7 @@ class AppointmentController extends Controller
         ], [
             'service_ids.required' => 'Choose at least one service.',
             'appointment_date.after_or_equal' => 'The appointment date cannot be in the past.',
+            'appointment_date.after' => 'Appointments must be booked at least one day ahead.',
         ], [
             'user_id' => 'patient',
             'doctor_id' => 'doctor',

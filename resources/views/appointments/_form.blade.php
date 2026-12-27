@@ -45,7 +45,7 @@
 
         <label class="{{ $label }}">Date
             <input type="date" name="appointment_date" id="date" required class="{{ $field }}"
-                   @unless ($appointment) min="{{ today()->toDateString() }}" @endunless
+                   @unless ($appointment) min="{{ today()->addDays($isStaff ? 1 : 0)->toDateString() }}" @endunless
                    value="{{ old('appointment_date', $appointment?->appointment_date) }}">
             @error('appointment_date') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
