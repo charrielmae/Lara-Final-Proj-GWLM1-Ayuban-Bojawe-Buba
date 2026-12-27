@@ -54,8 +54,9 @@ class AppointmentBooking
             return $this->result(self::fullMessage($date));
         }
 
-        if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave'])
-            || $this->isOnLeave($doctor, $date)) {
+        $leave = $this->leaveOn($doctor, $date);
+
+        if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave']) || $leave === 'leave') {
             return $this->result("$name is not available on this date.");
         }
 
@@ -79,6 +80,11 @@ class AppointmentBooking
         $end = $endsAt->format('H:i');
 
         // Times are 24-hour "08:00" text, so they compare in the right order.
+        if ($leave === 'half' && $end > self::LUNCH_START) {
+            return $this->result("$name is on half-day duty on this date, mornings only. The visit must end by "
+                .Carbon::parse(self::LUNCH_START)->format('g:i A').'.', $end);
+        }
+
         if ($start < self::LUNCH_END && $end > self::LUNCH_START) {
             return $this->result('The clinic is on lunch break from '.self::lunchLabel()
                 .'. This visit would be from '.$startsAt->format('g:i A').' to '.$endsAt->format('g:i A').'.', $end);
@@ -111,12 +117,12 @@ class AppointmentBooking
         return $this->result(null, $end, $chosen);
     }
 
-    // Leave days that the doctor marked on their calendar. A half day can still be booked.
-    private function isOnLeave(Doctor $doctor, string $date): bool
+    // What the doctor marked on their calendar: "leave" (whole day), "half" (mornings only) or null.
+    private function leaveOn(Doctor $doctor, string $date): ?string
     {
         // DoctorLeave comes from Member 1's branch. Before it, leave days were saved on the doctor.
         if (! class_exists(DoctorLeave::class)) {
-            return in_array($date, $doctor->doctors_calendar['leave_dates'] ?? []);
+            return in_array($date, $doctor->doctors_calendar['leave_dates'] ?? []) ? 'leave' : null;
         }
 
         // Leave days are saved under the doctor's user account, which has the same email.
@@ -124,10 +130,9 @@ class AppointmentBooking
             ? User::where('email', $doctor->email)->where('role', 'doctor')->first()
             : null;
 
-        return $account && DoctorLeave::where('doctor_id', (string) $account->id)
-            ->where('leave_date', $date)
-            ->where('status', 'leave')
-            ->exists();
+        return $account
+            ? DoctorLeave::where('doctor_id', (string) $account->id)->where('leave_date', $date)->first()?->status
+            : null;
     }
 
     // 12:00 PM to 1:00 PM
