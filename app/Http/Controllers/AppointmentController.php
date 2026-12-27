@@ -9,6 +9,7 @@ use App\Models\DoctorService;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AppointmentController extends Controller
 {
@@ -78,12 +79,32 @@ class AppointmentController extends Controller
         return redirect()->route('appointments.index')->with('success', 'Appointment booked!');
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
+        $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
         $appointment = Appointment::findOrFail($id);
         $user = Auth::user();
 
-        if ($user->role === 'admin' || (string) $appointment->user_id === (string) $user->id) {
+        if (!Hash::check($request->password, $user->getAuthPassword())) {
+            return redirect()->route('appointments.index')
+                ->withErrors(['password' => 'Incorrect password. Appointment was not cancelled.']);
+        }
+
+        if ($user->role === 'customer') {
+            if ((string) $appointment->user_id !== (string) $user->id) {
+                abort(403);
+            }
+
+            if (!$appointment->created_at || $appointment->created_at->diffInMinutes(now()) > 30) {
+                return redirect()->route('appointments.index')
+                    ->withErrors(['cancel' => 'Customers can only cancel a booking within 30 minutes of creating it.']);
+            }
+        }
+
+        if ($user->role === 'admin' || $user->role === 'staff' || (string) $appointment->user_id === (string) $user->id) {
             AvailedService::where('appointment_id', (string) $appointment->id)->delete();
             $appointment->delete();
         }

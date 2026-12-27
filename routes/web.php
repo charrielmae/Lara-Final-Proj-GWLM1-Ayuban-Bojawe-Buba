@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/doctors', [DoctorController::class, 'index'])->name('doctors.index');
     Route::post('/doctors', [DoctorController::class, 'store'])->name('doctors.store');
+    Route::post('/doctors/{id}/photo', [DoctorController::class, 'uploadPhoto'])->name('doctors.photo');
     Route::delete('/doctors/{id}', [DoctorController::class, 'destroy'])->name('doctors.destroy');
 
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');

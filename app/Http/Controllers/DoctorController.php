@@ -9,7 +9,7 @@ class DoctorController extends Controller
 {
     public function index()
     {
-        $doctors = Doctor::orderBy('last_name')->get();
+        $doctors = Doctor::with('doctorServices.service')->orderBy('last_name')->get();
         return view('doctors.index', compact('doctors'));
     }
 
@@ -30,6 +30,24 @@ class DoctorController extends Controller
         Doctor::create($data);
 
         return redirect()->route('doctors.index')->with('success', 'Doctor added!');
+    }
+
+    public function uploadPhoto(Request $request, string $id)
+    {
+        $request->validate([
+            'profile_image' => ['required', 'image', 'max:2048'],
+        ]);
+
+        $doctor = Doctor::findOrFail($id);
+        $file = $request->file('profile_image');
+        $filename = $doctor->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+        $file->move(public_path('uploads/doctors'), $filename);
+
+        $doctor->update([
+            'profile_image' => '/uploads/doctors/' . $filename,
+        ]);
+
+        return redirect()->route('doctors.index')->with('success', 'Profile photo updated!');
     }
 
     public function destroy(string $id)

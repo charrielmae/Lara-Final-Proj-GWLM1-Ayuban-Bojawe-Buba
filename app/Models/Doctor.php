@@ -19,6 +19,7 @@ class Doctor extends Model
         'email',
         'doctors_status',
         'doctors_calendar',
+        'profile_image',
     ];
 
     protected function casts(): array

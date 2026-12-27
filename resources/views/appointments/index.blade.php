@@ -3,13 +3,19 @@
 @section('title', 'Appointments — AHC Medical Clinic')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto space-y-6" x-data="{ cancelModal: false, cancelAction: '' }">
     <div>
         <h1 class="text-2xl font-extrabold text-[#1f1318] dark:text-[#A83D5A]">
             {{ auth()->user()->role === 'admin' ? 'All Appointments' : 'My Appointments' }}
         </h1>
         <p class="text-sm text-[#735c65]">Book and manage clinic appointments stored in MongoDB.</p>
     </div>
+
+    @if ($errors->any())
+        <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
     @if (session('success'))
         <div class="p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
@@ -98,11 +104,19 @@
                             @endif
                         </td>
                         <td class="px-5 py-3.5 text-right">
-                            <form method="POST" action="{{ route('appointments.destroy', $appointment->id) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Cancel</button>
-                            </form>
+                            @php
+                                $canCancel = in_array(auth()->user()->role, ['admin', 'staff'])
+                                    || ($appointment->created_at && $appointment->created_at->diffInMinutes(now()) <= 30);
+                            @endphp
+                            @if ($canCancel)
+                                <button type="button"
+                                        @click="cancelModal = true; cancelAction = '{{ route('appointments.destroy', $appointment->id) }}'"
+                                        class="text-xs font-semibold text-red-700 hover:underline">
+                                    Cancel
+                                </button>
+                            @else
+                                <span class="text-xs text-[#735c65]">Locked (&gt;30m)</span>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -112,6 +126,30 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+    <!-- Password Confirmation Modal for Cancellation -->
+    <div x-show="cancelModal" class="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div @click.away="cancelModal = false" class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl max-w-sm w-full p-6 shadow-xl">
+            <h3 class="text-base font-bold text-[#1f1318] dark:text-[#A83D5A]">Confirm Password</h3>
+            <p class="text-xs text-[#735c65] dark:text-slate-200 mt-1 mb-4">Enter your password to confirm cancelling this appointment.</p>
+
+            <form :action="cancelAction" method="POST" class="space-y-4">
+                @csrf
+                @method('DELETE')
+                <input type="password" name="password" placeholder="Enter your password" required
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-[#eadfe3] dark:border-[#A83D5A]/40 text-sm text-[#1f1318] focus:outline-none focus:border-[#6b1d3a]">
+                <div class="flex justify-end gap-2">
+                    <button type="button" @click="cancelModal = false"
+                            class="px-3.5 py-2 rounded-lg border border-[#eadfe3] text-xs font-semibold text-[#735c65] dark:text-slate-200">
+                        Back
+                    </button>
+                    <button type="submit"
+                            class="px-3.5 py-2 rounded-lg bg-red-700 text-white text-xs font-semibold hover:bg-red-800">
+                        Confirm Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection
