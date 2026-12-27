@@ -251,7 +251,7 @@ class AppointmentController extends Controller
         $catalog = $doctors->mapWithKeys(fn ($doctor) => [(string) $doctor->id => [
             'name' => "Dr. {$doctor->last_name}",
             'fee' => (float) ($doctor->consultation_fee ?? 0),
-            'duty' => AppointmentBooking::dutyLabels($schedules = AppointmentBooking::schedulesOf((string) $doctor->id)),
+            'duty' => (object) AppointmentBooking::dutyHours($schedules = AppointmentBooking::schedulesOf((string) $doctor->id)),
             'leaves' => (object) AppointmentBooking::leavesOf($doctor, today()->toDateString()),
             'services' => $schedules
                 ->groupBy('service_id')
@@ -275,6 +275,7 @@ class AppointmentController extends Controller
             'customers' => $this->isStaff() ? User::where('role', 'customer')->orderBy('last_name')->orderBy('first_name')->get() : collect(),
             'doctors' => $doctors,
             'catalog' => $catalog,
+            'clinicHours' => AppointmentBooking::dutyHours(),
             'saved' => [
                 'doctor_id' => $appointment?->doctor_id,
                 'fee' => (float) $appointment?->consultation_fee_at_booking,

@@ -173,17 +173,18 @@ class AppointmentBooking
         return null;
     }
 
-    // Duty hours on the days the doctor works: ['Mon, Wed, Fri: 8:00 AM to 5:00 PM', ...]
-    public static function dutyLabels($schedules): array
+    // Duty hours by weekday: ['Monday' => '8:00 AM to 5:00 PM (lunch 12:00 PM to 1:00 PM)', ...]
+    // With a doctor's schedules, only the days that doctor works.
+    public static function dutyHours($schedules = null): array
     {
-        $days = $schedules->pluck('day_of_week');
+        $days = $schedules?->pluck('day_of_week');
 
         return collect(self::DUTY_HOURS)
             // A schedule without a weekday means every day.
-            ->filter(fn ($hours, $day) => $days->contains(fn ($worksOn) => ! $worksOn || strcasecmp($worksOn, $day) === 0))
-            ->groupBy(fn ($hours) => self::timeRange(...$hours), true)
-            ->map(fn ($group, $time) => $group->keys()->map(fn ($day) => substr($day, 0, 3))->implode(', ').": $time")
-            ->values()->all();
+            ->filter(fn ($hours, $day) => ! $days || $days->contains(fn ($worksOn) => ! $worksOn || strcasecmp($worksOn, $day) === 0))
+            ->map(fn ($hours) => self::timeRange(...$hours)
+                .($hours[1] > self::LUNCH_START ? ' (lunch '.self::lunchLabel().')' : ''))
+            ->all();
     }
 
     // 12:00 PM to 1:00 PM
