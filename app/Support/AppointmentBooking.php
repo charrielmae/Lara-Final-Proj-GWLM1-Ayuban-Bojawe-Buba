@@ -11,11 +11,22 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-// The booking rules: daily limit, doctor's schedule, lunch break, double booking, end time,
+// The booking rules: daily limit, duty hours, doctor's days and leave, lunch break, double booking, end time,
 // saved prices and admin approval.
 // Used by the form (live check) and again by the server when saving.
 class AppointmentBooking
 {
+    // Regular duty hours of every doctor, as on the doctor's calendar page.
+    // Change the times here. A day that is not in the list is closed.
+    const DUTY_HOURS = [
+        'Monday' => ['08:00', '17:00'],
+        'Tuesday' => ['08:00', '17:00'],
+        'Wednesday' => ['08:00', '17:00'],
+        'Thursday' => ['08:00', '17:00'],
+        'Friday' => ['08:00', '17:00'],
+        'Saturday' => ['08:00', '12:00'],
+    ];
+
     // Nobody is seen during lunch. A visit may end at 12:00 or start at 13:00.
     const LUNCH_START = '12:00';
     const LUNCH_END = '13:00';
@@ -60,12 +71,19 @@ class AppointmentBooking
             return $this->result("$name is not available on this date.");
         }
 
-        // The doctor's schedule rows for this weekday (no weekday means every day).
+        if (! isset(self::DUTY_HOURS[$day])) {
+            return $this->result("The clinic is closed on $day.");
+        }
+
+        [$opens, $closes] = self::DUTY_HOURS[$day];
+
+        // The Doctors page says which days the doctor works and with which services
+        // (no weekday means every day). The times come from DUTY_HOURS.
         $schedules = self::schedulesOf((string) $doctor->id)
             ->filter(fn ($schedule) => ! $schedule->day_of_week || strcasecmp($schedule->day_of_week, $day) === 0);
 
         if ($schedules->isEmpty()) {
-            return $this->result("$name has no clinic hours on $day.");
+            return $this->result("$name has no duty on $day.");
         }
 
         $chosen = $schedules->whereIn('service_id', $serviceIds)->keyBy('service_id');
@@ -90,15 +108,9 @@ class AppointmentBooking
                 .'. This visit would be from '.$startsAt->format('g:i A').' to '.$endsAt->format('g:i A').'.', $end);
         }
 
-        foreach ($chosen as $schedule) {
-            $opens = substr($schedule->avail_start_time ?: '00:00', 0, 5);
-            $closes = substr($schedule->avail_end_time ?: '23:59', 0, 5);
-
-            if ($start < $opens || $end > $closes || ! $endsAt->isSameDay($startsAt)) {
-                return $this->result("Outside clinic hours. $name is in from "
-                    .Carbon::parse($opens)->format('g:i A').' to '.Carbon::parse($closes)->format('g:i A')
-                    ." on $day, and this visit would end at ".$endsAt->format('g:i A').'.', $end);
-            }
+        if ($start < $opens || $end > $closes || ! $endsAt->isSameDay($startsAt)) {
+            return $this->result("Outside duty hours. Duty hours on $day are ".self::timeRange($opens, $closes)
+                .', and this visit would be from '.$startsAt->format('g:i A').' to '.$endsAt->format('g:i A').'.', $end);
         }
 
         // Two visits overlap when each one starts before the other ends.
@@ -138,7 +150,13 @@ class AppointmentBooking
     // 12:00 PM to 1:00 PM
     public static function lunchLabel(): string
     {
-        return Carbon::parse(self::LUNCH_START)->format('g:i A').' to '.Carbon::parse(self::LUNCH_END)->format('g:i A');
+        return self::timeRange(self::LUNCH_START, self::LUNCH_END);
+    }
+
+    // '08:00', '17:00' => 8:00 AM to 5:00 PM
+    private static function timeRange(string $from, string $to): string
+    {
+        return Carbon::parse($from)->format('g:i A').' to '.Carbon::parse($to)->format('g:i A');
     }
 
     // Creates an appointment, or updates the one given.
