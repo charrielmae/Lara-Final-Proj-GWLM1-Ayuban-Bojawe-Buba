@@ -8,6 +8,7 @@ use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\DoctorServiceController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 
 // Public Landing & Auth (3 Portals: Customer, Doctor, Admin)
@@ -40,9 +41,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/availed-services/{id}', [AvailedServiceController::class, 'destroy'])->name('availed-services.destroy');
 
     // Staff (Frontdesk & Cashier)
-    Route::get('/staff', [\App\Http\Controllers\StaffController::class, 'index'])->name('staff.index');
-    Route::patch('/staff/appointments/{id}/queue', [\App\Http\Controllers\StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
-    Route::patch('/staff/appointments/{id}/cancel', [\App\Http\Controllers\StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
+    Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::patch('/staff/appointments/{id}/queue', [StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
+    Route::patch('/staff/appointments/{id}/cancel', [StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
 
     // Doctor Dashboard
     Route::prefix('doctor')->name('doctor.')->group(function () {
