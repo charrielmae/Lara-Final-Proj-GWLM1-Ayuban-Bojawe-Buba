@@ -247,7 +247,10 @@ class AppointmentBooking
             }
 
             $appointment->fill([
-                'user_id' => $data['user_id'], // the patient's customer account
+                'user_id' => $data['user_id'] ?? null, // the patient's customer account
+                'patient_type' => $data['patient_type'] ?? 'registered',
+                'walk_in_name' => $data['walk_in_name'] ?? null,
+                'walk_in_contact' => $data['walk_in_contact'] ?? null,
                 'doctor_id' => (string) $doctor->id,
                 'appointment_date' => $data['appointment_date'],
                 'start_time' => $data['start_time'],

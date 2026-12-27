@@ -14,7 +14,28 @@
 
     <div class="{{ $card }} lg:col-span-2 grid sm:grid-cols-2 gap-4">
         @if ($isStaff)
-            <label class="{{ $label }} sm:col-span-2">Patient
+            @php $type = old('patient_type', $appointment?->patient_type ?: 'registered'); @endphp
+            <fieldset class="{{ $label }} sm:col-span-2 flex gap-5">
+                <legend class="mb-1">Who is this for?</legend>
+                @foreach (['registered' => 'Registered customer', 'walk_in' => 'Walk-in (no account)'] as $value => $text)
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="radio" name="patient_type" value="{{ $value }}" @checked($type === $value) class="accent-[#6b1d3a]"> {{ $text }}
+                    </label>
+                @endforeach
+            </fieldset>
+
+            <div id="walk-in" class="sm:col-span-2 grid sm:grid-cols-2 gap-4">
+                <label class="{{ $label }}">Patient name
+                    <input type="text" name="walk_in_name" maxlength="100" class="{{ $field }}" value="{{ old('walk_in_name', $appointment?->walk_in_name) }}">
+                    @error('walk_in_name') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+                </label>
+                <label class="{{ $label }}">Contact number
+                    <input type="text" name="walk_in_contact" maxlength="20" class="{{ $field }}" value="{{ old('walk_in_contact', $appointment?->walk_in_contact) }}">
+                    @error('walk_in_contact') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+                </label>
+            </div>
+
+            <label id="registered" class="{{ $label }} sm:col-span-2">Patient
                 <select name="user_id" required class="{{ $field }}">
                     <option value="">{{ $customers->isEmpty() ? 'No customer accounts yet' : 'Select a patient' }}</option>
                     @foreach ($customers as $customer)
@@ -24,9 +45,8 @@
                     @endforeach
                 </select>
                 @if ($customers->isEmpty())
-                    <span class="block mt-1 text-red-700 dark:text-red-300">There are no customer accounts yet, so nobody can be booked.</span>
+                    <span class="block mt-1 text-red-700 dark:text-red-300">There are no customer accounts yet. Choose Walk-in instead.</span>
                 @endif
-                <span class="block mt-1 font-normal">Walk-in or not in the list? Ask them to create an account at {{ route('portal.customer') }}, then reload this page.</span>
                 @error('user_id') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
             </label>
         @endif
@@ -314,6 +334,19 @@
     byId('doctor').addEventListener('change', () => { selected = []; showServices(); showDuty(); refresh(); });
     byId('date').addEventListener('change', checkSlot);
     byId('start').addEventListener('change', checkSlot);
+
+    // Show only the fields for the chosen kind of patient.
+    function showPatientFields() {
+        const chosen = document.querySelector('[name="patient_type"]:checked');
+        if (!chosen) return; // customers do not have this choice
+        const walkIn = chosen.value === 'walk_in';
+        byId('walk-in').hidden = !walkIn;
+        byId('registered').hidden = walkIn;
+        byId('walk-in').querySelectorAll('input').forEach((input) => input.required = walkIn);
+        byId('registered').querySelector('select').required = !walkIn;
+    }
+    document.querySelectorAll('[name="patient_type"]').forEach((radio) => radio.addEventListener('change', () => { showPatientFields(); checkSlot(); }));
+    showPatientFields();
 
     showServices();
     showDuty();

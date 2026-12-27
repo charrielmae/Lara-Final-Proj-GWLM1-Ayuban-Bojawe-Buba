@@ -36,6 +36,9 @@ class Appointment extends Model
     protected $fillable = [
         'appointment_code',
         'user_id',
+        'patient_type',
+        'walk_in_name',
+        'walk_in_contact',
         'doctor_id',
         'created_by',
         'approved_by',
@@ -79,13 +82,27 @@ class Appointment extends Model
     // withDefault() gives an empty account when it was deleted, so pages still open.
     public function patient()
     {
-        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault();
+        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault($this->walkInDetails());
     }
 
     // The same account. The staff desk page reads it by this name.
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id', '_id');
+        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault($this->walkInDetails());
+    }
+
+    // A walk-in has no account, so pages that read the account get the typed name and number.
+    private function walkInDetails(): \Closure
+    {
+        return function (User $account, Appointment $appointment) {
+            $account->first_name = $appointment->walk_in_name;
+            $account->phone_number = $appointment->walk_in_contact;
+        };
+    }
+
+    public function isWalkIn(): bool
+    {
+        return $this->patient_type === 'walk_in';
     }
 
     public function doctor()

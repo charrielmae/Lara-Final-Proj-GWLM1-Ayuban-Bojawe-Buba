@@ -35,7 +35,8 @@ class AppointmentController extends Controller
                 $query->where('appointment_code', 'like', "%$search%");
 
                 if ($this->isStaff()) {
-                    $query->orWhereIn('user_id', $this->customerIdsMatching($search));
+                    $query->orWhereIn('user_id', $this->customerIdsMatching($search))
+                        ->orWhere('walk_in_name', 'like', "%$search%");
                 }
             });
         }
@@ -197,7 +198,10 @@ class AppointmentController extends Controller
 
         $data = $request->validate([
             // Staff choose the customer. Customers always book for themselves.
-            'user_id' => $this->isStaff() ? ['bail', 'required', 'string', $this->mustBeCustomer()] : ['exclude'],
+            'patient_type' => $this->isStaff() ? ['required', 'in:registered,walk_in'] : ['exclude'],
+            'user_id' => $this->isStaff() ? ['exclude_if:patient_type,walk_in', 'bail', 'required', 'string', $this->mustBeCustomer()] : ['exclude'],
+            'walk_in_name' => $this->isStaff() ? ['exclude_unless:patient_type,walk_in', 'required', 'string', 'max:100'] : ['exclude'],
+            'walk_in_contact' => $this->isStaff() ? ['exclude_unless:patient_type,walk_in', 'required', 'string', 'max:20'] : ['exclude'],
             'doctor_id' => ['bail', 'required', 'string', $this->mustExist(Doctor::class)],
             'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : [$this->isStaff() ? 'after:today' : 'after_or_equal:today'])],
             'start_time' => ['required', 'date_format:H:i'],
@@ -213,6 +217,8 @@ class AppointmentController extends Controller
             'appointment_date.after' => 'Appointments must be booked at least one day ahead.',
         ], [
             'user_id' => 'patient',
+            'walk_in_name' => 'patient name',
+            'walk_in_contact' => 'contact number',
             'doctor_id' => 'doctor',
             'quantities.*' => 'quantity',
         ]);
