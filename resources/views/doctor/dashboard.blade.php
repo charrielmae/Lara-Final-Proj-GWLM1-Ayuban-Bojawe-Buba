@@ -266,10 +266,6 @@
                         </table>
                     </div>
                 </section>
-
-                <div x-show="activeTab === 'dashboard'" class="w-full">
-                    @include('partials.clinic-vmo')
-                </div>
             </div>
 
             <!-- Right Sidebar Column (Calendar & Services) -->
@@ -401,6 +397,8 @@
                 </div>
             </form>
         </div>
+
+        @include('partials.clinic-vmo')
     </main>
 </div>
 

@@ -443,6 +443,7 @@
     renderCalendar();
     renderDetails();
 </script>
+        @include('partials.clinic-vmo')
     </main>
 </div>
 </body>

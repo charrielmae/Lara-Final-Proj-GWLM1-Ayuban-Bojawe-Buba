@@ -91,8 +91,11 @@
     </aside>
 
     <!-- Page Content Area -->
-    <main class="flex-1 p-8 overflow-y-auto">
-        @yield('content')
+    <main class="flex-1 p-8 overflow-y-auto flex flex-col justify-between">
+        <div>
+            @yield('content')
+        </div>
+        @include('partials.clinic-vmo')
     </main>
 
     @if (session('success'))

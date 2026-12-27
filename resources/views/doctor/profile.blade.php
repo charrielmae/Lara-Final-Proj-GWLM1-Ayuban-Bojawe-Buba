@@ -287,6 +287,8 @@
                 </div>
             </div>
         </div>
+
+        @include('partials.clinic-vmo')
     </main>
 </div>
 
