@@ -35,7 +35,8 @@ class AppointmentController extends Controller
                 $query->where('appointment_code', 'like', "%$search%");
 
                 if ($this->isStaff()) {
-                    $query->orWhereIn('user_id', $this->customerIdsMatching($search));
+                    $query->orWhereIn('user_id', $this->customerIdsMatching($search))
+                        ->orWhere('walk_in_name', 'like', "%$search%");
                 }
             });
         }
@@ -180,25 +181,30 @@ class AppointmentController extends Controller
             $data['start_time'],
             $data['service_ids'],
             $data['ignore'] ?? null,
+            $walkIn = $this->isStaff() && $request->boolean('walk_in'),
         );
 
         return response()->json([
             'problem' => $slot['problem'],
             'end_time' => $slot['end_time'] ? Carbon::parse($slot['end_time'])->format('g:i A') : null,
-            'slots_left' => AppointmentBooking::slotsLeft($data['appointment_date'], $data['doctor_id']),
+            'slots_left' => AppointmentBooking::slotsLeft($data['appointment_date'], $data['doctor_id'], $walkIn),
         ]);
     }
 
     private function validateForm(Request $request, ?Appointment $appointment = null): array
     {
         // An old appointment may keep its own date, but nobody can book a new past date.
+        // Admin and staff must also book at least one day ahead.
         $sameDate = $appointment && $request->input('appointment_date') === $appointment->appointment_date;
 
+        // Admin and staff only book walk-ins. Editing an online booking keeps its customer.
+        $walkIn = $this->isStaff() && ! $appointment?->user_id;
+
         $data = $request->validate([
-            // Staff choose the customer. Customers always book for themselves.
-            'user_id' => $this->isStaff() ? ['bail', 'required', 'string', $this->mustBeCustomer()] : ['exclude'],
+            'walk_in_name' => $walkIn ? ['required', 'string', 'max:100'] : ['exclude'],
+            'walk_in_contact' => $walkIn ? ['required', 'string', 'max:20'] : ['exclude'],
             'doctor_id' => ['bail', 'required', 'string', $this->mustExist(Doctor::class)],
-            'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : ['after_or_equal:today'])],
+            'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : [$this->isStaff() ? 'after:today' : 'after_or_equal:today'])],
             'start_time' => ['required', 'date_format:H:i'],
             'service_ids' => ['required', 'array', 'min:1'],
             'service_ids.*' => ['string'],
@@ -209,11 +215,18 @@ class AppointmentController extends Controller
         ], [
             'service_ids.required' => 'Choose at least one service.',
             'appointment_date.after_or_equal' => 'The appointment date cannot be in the past.',
+            'appointment_date.after' => 'Appointments must be booked at least one day ahead.',
         ], [
-            'user_id' => 'patient',
+            'walk_in_name' => 'patient name',
+            'walk_in_contact' => 'contact number',
             'doctor_id' => 'doctor',
             'quantities.*' => 'quantity',
         ]);
+
+        $data['patient_type'] = $walkIn ? 'walk_in' : 'registered';
+        if ($this->isStaff()) {
+            $data['user_id'] = $appointment?->user_id;
+        }
 
         // service id => quantity. Prices are never taken from the form.
         $data['services'] = [];
@@ -228,15 +241,6 @@ class AppointmentController extends Controller
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($model) {
             if (! $model::find($value)) {
-                $fail('The selected :attribute was not found.');
-            }
-        };
-    }
-
-    private function mustBeCustomer(): \Closure
-    {
-        return function (string $attribute, mixed $value, \Closure $fail) {
-            if (User::find($value)?->role !== 'customer') {
                 $fail('The selected :attribute was not found.');
             }
         };
@@ -272,7 +276,6 @@ class AppointmentController extends Controller
         return [
             'appointment' => $appointment,
             'isStaff' => $this->isStaff(),
-            'customers' => $this->isStaff() ? User::where('role', 'customer')->orderBy('last_name')->orderBy('first_name')->get() : collect(),
             'doctors' => $doctors,
             'catalog' => $catalog,
             'clinicHours' => AppointmentBooking::dutyHours(),

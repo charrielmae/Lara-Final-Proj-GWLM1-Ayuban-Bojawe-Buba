@@ -12,10 +12,13 @@ class Appointment extends Model
     protected $collection = 'appointments';
 
     // At most this many approved appointments per day, for the whole clinic.
-    const DAILY_LIMIT = 100;
+    const DAILY_LIMIT = 200;
 
     // At most this many of them for the same doctor.
-    const DOCTOR_DAILY_LIMIT = 20;
+    const DOCTOR_DAILY_LIMIT = 40;
+
+    // Approved walk-ins per day. They also count toward DAILY_LIMIT.
+    const WALK_IN_DAILY_LIMIT = 200;
 
     // A customer can cancel only this soon after booking. Staff have no limit.
     const CANCEL_MINUTES = 30;
@@ -36,6 +39,9 @@ class Appointment extends Model
     protected $fillable = [
         'appointment_code',
         'user_id',
+        'patient_type',
+        'walk_in_name',
+        'walk_in_contact',
         'doctor_id',
         'created_by',
         'approved_by',
@@ -79,13 +85,27 @@ class Appointment extends Model
     // withDefault() gives an empty account when it was deleted, so pages still open.
     public function patient()
     {
-        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault();
+        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault($this->walkInDetails());
     }
 
     // The same account. The staff desk page reads it by this name.
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id', '_id');
+        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault($this->walkInDetails());
+    }
+
+    // A walk-in has no account, so pages that read the account get the typed name and number.
+    private function walkInDetails(): \Closure
+    {
+        return function (User $account, Appointment $appointment) {
+            $account->first_name = $appointment->walk_in_name;
+            $account->phone_number = $appointment->walk_in_contact;
+        };
+    }
+
+    public function isWalkIn(): bool
+    {
+        return $this->patient_type === 'walk_in';
     }
 
     public function doctor()
@@ -109,12 +129,13 @@ class Appointment extends Model
     }
 
     // How many approved appointments a date already has, for the clinic or for one doctor.
-    public static function approvedOn(string $date, ?string $ignoreId = null, ?string $doctorId = null): int
+    public static function approvedOn(string $date, ?string $ignoreId = null, ?string $doctorId = null, ?bool $walkIn = null): int
     {
         return self::where('appointment_date', $date)
             ->whereNotIn('appointment_status', self::NOT_APPROVED)
             ->when($ignoreId, fn ($query) => $query->where('_id', '!=', $ignoreId))
             ->when($doctorId, fn ($query) => $query->where('doctor_id', $doctorId))
+            ->when($walkIn !== null, fn ($query) => $query->where('patient_type', $walkIn ? '=' : '!=', 'walk_in'))
             ->count();
     }
 

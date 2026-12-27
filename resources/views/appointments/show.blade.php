@@ -9,6 +9,8 @@
     $isAdmin = auth()->user()->role === 'admin';
     $details = [
         'Patient' => $appointment->patient_name.($appointment->patient->email ? " ({$appointment->patient->email})" : ''),
+        'Booking type' => $appointment->isWalkIn() ? 'Walk-in' : 'Registered customer',
+        'Contact number' => $appointment->patient->phone_number ?: 'None',
         'Doctor' => $appointment->doctor_name,
         'Date' => $appointment->date_label,
         'Time' => $appointment->time_label,

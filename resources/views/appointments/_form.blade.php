@@ -14,21 +14,24 @@
 
     <div class="{{ $card }} lg:col-span-2 grid sm:grid-cols-2 gap-4">
         @if ($isStaff)
-            <label class="{{ $label }} sm:col-span-2">Patient
-                <select name="user_id" required class="{{ $field }}">
-                    <option value="">{{ $customers->isEmpty() ? 'No customer accounts yet' : 'Select a patient' }}</option>
-                    @foreach ($customers as $customer)
-                        <option value="{{ $customer->id }}" @selected(old('user_id', $appointment?->user_id) === (string) $customer->id)>
-                            {{ $customer->last_name }}, {{ $customer->first_name }} ({{ $customer->email }})
-                        </option>
-                    @endforeach
-                </select>
-                @if ($customers->isEmpty())
-                    <span class="block mt-1 text-red-700 dark:text-red-300">There are no customer accounts yet, so nobody can be booked.</span>
-                @endif
-                <span class="block mt-1 font-normal">Walk-in or not in the list? Ask them to create an account at {{ route('portal.customer') }}, then reload this page.</span>
-                @error('user_id') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
-            </label>
+            {{-- Admin and staff only book walk-ins. An online booking keeps its customer account. --}}
+            @if ($appointment?->user_id)
+                <p class="{{ $label }} sm:col-span-2">Patient
+                    <span class="block mt-1 text-sm text-[#1f1318] dark:text-white">{{ $appointment->patient_name }} (registered account)</span>
+                </p>
+            @else
+                <label class="{{ $label }}">Patient name
+                    <input type="text" name="walk_in_name" required maxlength="100" class="{{ $field }}" value="{{ old('walk_in_name', $appointment?->walk_in_name) }}">
+                    <span class="block mt-1 font-normal">The person who will be seen. For a child, the child's name.</span>
+                    @error('walk_in_name') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+                </label>
+                <label class="{{ $label }}">Contact number
+                    <input type="text" name="walk_in_contact" required maxlength="20" class="{{ $field }}" value="{{ old('walk_in_contact', $appointment?->walk_in_contact) }}">
+                    <span class="block mt-1 font-normal">For a child, the parent's or guardian's number.</span>
+                    @error('walk_in_contact') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+                </label>
+                <input type="hidden" name="patient_type" value="walk_in">
+            @endif
         @endif
 
         <label class="{{ $label }} sm:col-span-2">Doctor
@@ -46,17 +49,20 @@
 
         <label class="{{ $label }}">Date
             <input type="date" name="appointment_date" id="date" required class="{{ $field }}"
-                   @unless ($appointment) min="{{ today()->toDateString() }}" @endunless
+                   @unless ($appointment) min="{{ today()->addDays($isStaff ? 1 : 0)->toDateString() }}" @endunless
                    value="{{ old('appointment_date', $appointment?->appointment_date) }}">
             @error('appointment_date') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
 
-        <label class="{{ $label }}">Start time
-            <input type="time" name="start_time" id="start" required class="{{ $field }}"
+        <div class="{{ $label }} sm:col-span-2">
+            <p class="mb-2">Start time <span id="start-label" class="ml-1 text-sm font-bold text-[#6b1d3a] dark:text-white"></span></p>
+            {{-- Kept for the form and the error checks. The buttons below fill it. --}}
+            <input type="text" name="start_time" id="start" required tabindex="-1" aria-label="Start time" class="sr-only"
                    value="{{ old('start_time', $appointment?->start_time) }}">
-            <span class="block mt-1 font-normal">No visits during lunch, {{ \App\Support\AppointmentBooking::lunchLabel() }}.</span>
+            <div id="times" class="space-y-3"></div>
+            <span class="block mt-2 font-normal">Lunch break is {{ \App\Support\AppointmentBooking::lunchLabel() }}. Greyed times are too late for the chosen services.</span>
             @error('start_time') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
-        </label>
+        </div>
 
         <fieldset class="sm:col-span-2">
             <legend class="{{ $label }} mb-1">Services</legend>
@@ -106,6 +112,19 @@
         </div>
     </div>
 </form>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<style>
+    .flatpickr-calendar { border: 1px solid #eadfe3; border-radius: 16px; box-shadow: 0 12px 30px rgba(107, 29, 58, .18); padding: 6px; width: 320px; }
+    .flatpickr-calendar.open { box-sizing: content-box; }
+    .flatpickr-months .flatpickr-month, .flatpickr-current-month, .flatpickr-weekdays, span.flatpickr-weekday { color: #6b1d3a; fill: #6b1d3a; font-weight: 700; }
+    .flatpickr-day { border-radius: 10px; }
+    .flatpickr-day.today { border-color: #6b1d3a; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover { background: #6b1d3a; border-color: #6b1d3a; color: #fff; }
+    .flatpickr-day:hover { background: #f9eef2; }
+    .flatpickr-day.flatpickr-disabled, .flatpickr-day.flatpickr-disabled:hover { color: #c9bcc1; text-decoration: line-through; background: transparent; }
+</style>
 
 <script>
     // The total here is only a preview. The server computes it again when saving.
@@ -255,9 +274,74 @@
         byId('total').textContent = peso(total);
     }
 
+    // Start times as buttons, every 30 minutes within duty hours.
+    const dutyTimes = @json(\App\Support\AppointmentBooking::DUTY_HOURS);
+    const lunch = @json([\App\Support\AppointmentBooking::LUNCH_START, \App\Support\AppointmentBooking::LUNCH_END]);
+    const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const toTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const clock = (time) => new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    function showTimes() {
+        const box = byId('times');
+        const focused = box.contains(document.activeElement) ? document.activeElement.dataset.time : null;
+        const value = byId('start').value.slice(0, 5);
+        const date = byId('date').value;
+        const hours = date && dutyTimes[new Date(`${date}T00:00`).toLocaleDateString('en-US', { weekday: 'long' })];
+        byId('start-label').textContent = value ? clock(value) : '';
+        box.replaceChildren();
+
+        const note = (text) => {
+            const line = document.createElement('p');
+            line.className = 'rounded-xl border border-dashed border-[#eadfe3] p-3.5 text-sm font-normal';
+            line.textContent = text;
+            box.append(line);
+        };
+        if (!date) return note('Choose a date first.');
+        if (!hours) return note('The clinic is closed on this date.');
+
+        const length = (currentDoctor()?.services ?? [])
+            .filter((service) => selected.includes(service.id))
+            .reduce((total, service) => total + (Number(service.minutes) || 30), 0) || 30;
+        const [opens, closes] = hours.map(toMinutes);
+        const [lunchStart, lunchEnd] = lunch.map(toMinutes);
+        const halfDay = currentDoctor()?.leaves[date] === 'half';
+
+        [['Morning', opens, Math.min(lunchStart, closes)], ['Afternoon', Math.max(lunchEnd, opens), halfDay ? 0 : closes]].forEach(([title, from, to]) => {
+            if (from >= to) return;
+            const heading = document.createElement('p');
+            heading.textContent = title;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 mt-1';
+
+            for (let minutes = from; minutes < to; minutes += 30) {
+                const time = toTime(minutes);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.time = time;
+                button.textContent = clock(time);
+                button.disabled = minutes + length > to;
+                button.setAttribute('aria-pressed', time === value);
+                button.className = 'rounded-xl border py-2 text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed '
+                    + (time === value ? 'border-[#6b1d3a] bg-[#6b1d3a] text-white' : 'border-[#eadfe3] bg-white text-[#1f1318] enabled:hover:border-[#6b1d3a]');
+                button.addEventListener('click', () => {
+                    byId('start').value = time;
+                    byId('start').dispatchEvent(new Event('change'));
+                });
+                grid.append(button);
+            }
+
+            const group = document.createElement('div');
+            group.append(heading, grid);
+            box.append(group);
+        });
+
+        if (focused) box.querySelector(`[data-time="${focused}"]`)?.focus();
+    }
+
     // 5. Ask the server if the slot is free. The same rules run again on save.
     let checkNumber = 0;
     async function checkSlot() {
+        showTimes();
         const thisCheck = ++checkNumber;
         const chosen = currentDoctor() ? currentDoctor().services.filter((service) => selected.includes(service.id)) : [];
         const say = (message, color = '') => {
@@ -291,6 +375,7 @@
         });
         chosen.forEach((service) => query.append('service_ids[]', service.id));
         if (ignoreId) query.append('ignore', ignoreId);
+        if (document.querySelector('[name="patient_type"]')) query.append('walk_in', 1);
 
         try {
             const response = await fetch(`{{ route('appointments.availability') }}?${query}`, { headers: { Accept: 'application/json' } });
@@ -314,6 +399,27 @@
     byId('doctor').addEventListener('change', () => { selected = []; showServices(); showDuty(); refresh(); });
     byId('date').addEventListener('change', checkSlot);
     byId('start').addEventListener('change', checkSlot);
+
+    // A nicer calendar. Days that cannot be booked are crossed out.
+    // If it cannot load, the browser's own date box is used.
+    if (window.flatpickr) {
+        const keptDate = @json($appointment?->appointment_date);
+        const picker = flatpickr('#date', {
+            dateFormat: 'Y-m-d',
+            minDate: byId('date').min || null,
+            allowInput: true, // keeps the "required" and error checks working
+            disableMobile: true,
+            disable: [(date) => {
+                const key = flatpickr.formatDate(date, 'Y-m-d');
+                if (key === keptDate) return false;
+                const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+                const doctor = currentDoctor();
+                return !clinicHours[weekday] || !!doctor && (doctor.leaves[key] === 'leave' || !doctor.duty[weekday]);
+            }],
+        });
+        byId('date').placeholder = 'Choose a date';
+        byId('doctor').addEventListener('change', () => picker.redraw());
+    }
 
     showServices();
     showDuty();

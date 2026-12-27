@@ -1,3 +1,19 @@
+## Doctors, Services and Schedules (Bojawe)
+
+Admin and staff can view these pages. Only an admin can add, edit or delete.
+
+- **Doctors** (`/doctors`): search, filter by day, see who is on duty, switch a doctor active or inactive. A doctor with appointments cannot be deleted.
+- **Services** (`/services`): name, description, duration and price. A service with bookings cannot be deleted.
+- **Schedules** (on a doctor's page): pick a service, days, start and end time and slot interval.
+
+Data is stored in MongoDB (`doctors`, `services`, `doctors_services`). To load sample data:
+
+```bash
+php artisan db:seed --class=DoctorSeeder
+php artisan db:seed --class=ServiceSeeder
+php artisan db:seed --class=DoctorServiceSeeder
+```
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

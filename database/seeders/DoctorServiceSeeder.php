@@ -30,15 +30,15 @@ class DoctorServiceSeeder extends Seeder
                 foreach ($days as $day) {
                     DoctorService::updateOrCreate(
                         [
-                            'doctor_id' => $doctor->doctor_id,
-                            'service_id' => $service->service_id,
+                            'doctor_id' => $doctor->id,
+                            'service_id' => $service->id,
                             'day_of_week' => $day,
                         ],
                         [
                             'avail_start_time' => $start,
                             'avail_end_time' => $end,
                             'slot_interval_time' => 30,
-                            'availability_status' => $doctor->doctors_status === 'Active' ? 'Available' : 'Unavailable',
+                            'availability_status' => $doctor->doctors_status === 'active' ? 'active' : 'inactive',
                         ]
                     );
                 }
