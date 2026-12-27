@@ -32,14 +32,6 @@
                     {{ auth()->user()->role === 'admin' ? 'Appointments' : 'My Appointments' }}
                 </a>
 
-                @if (in_array(auth()->user()->role, ['admin', 'staff']))
-                    <a href="{{ route('patients.index') }}"
-                       class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition
-                              {{ request()->routeIs('patients.*') ? 'bg-[#6b1d3a] text-white' : 'text-[#735c65] hover:bg-[#f9eef2] hover:text-[#1f1318]' }}">
-                        Patients
-                    </a>
-                @endif
-
                 <a href="{{ route('doctors.index') }}"
                    class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition
                           {{ request()->routeIs('doctors.*') ? 'bg-[#6b1d3a] text-white' : 'text-[#735c65] hover:bg-[#f9eef2] hover:text-[#1f1318]' }}">
