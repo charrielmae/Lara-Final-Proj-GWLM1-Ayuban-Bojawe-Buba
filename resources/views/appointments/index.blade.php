@@ -5,7 +5,7 @@
 @section('content')
 @php $field = 'w-full px-3 py-2 rounded-xl border border-[#eadfe3] text-sm bg-white text-[#1f1318]'; @endphp
 
-<div class="max-w-6xl mx-auto space-y-6" x-data="{ deleteUrl: null, deleteName: '' }">
+<div class="max-w-6xl mx-auto space-y-6" x-data="{ deleteUrl: null, deleteName: '', cancelUrl: null, cancelName: '' }">
     @include('appointments._header', [
         'title' => $isStaff ? 'Appointments' : 'My Appointments',
         'subtitle' => $isStaff ? 'Book, find and update patient appointments.' : 'See, book and cancel your appointments.',
@@ -85,6 +85,14 @@
                                 @if ($isStaff && $appointment->isEditable())
                                     <a href="{{ route('appointments.edit', $appointment) }}" class="text-[#6b1d3a] dark:text-[#D98A9B] hover:underline">Edit</a>
                                 @endif
+                                @if (! $isStaff && $appointment->canBeCancelledBy(auth()->user()))
+                                    <button type="button" class="text-red-700 dark:text-red-300 hover:underline"
+                                            data-url="{{ route('appointments.status', $appointment) }}"
+                                            data-name="{{ $appointment->appointment_code }}"
+                                            @click="cancelUrl = $el.dataset.url; cancelName = $el.dataset.name">Cancel</button>
+                                @elseif (! $isStaff && $appointment->isEditable())
+                                    <span class="font-normal text-[#735c65] dark:text-[#eadfe3]">Locked after {{ \App\Models\Appointment::CANCEL_MINUTES }} min</span>
+                                @endif
                                 @if (auth()->user()->role === 'admin')
                                     <button type="button" class="text-red-700 dark:text-red-300 hover:underline"
                                             data-url="{{ route('appointments.destroy', $appointment) }}"
@@ -106,5 +114,6 @@
     {{ $appointments->links() }}
 
     @include('appointments._delete')
+    @include('appointments._cancel')
 </div>
 @endsection

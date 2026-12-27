@@ -24,7 +24,7 @@
     ];
 @endphp
 
-<div class="max-w-6xl mx-auto space-y-6" x-data="{ deleteUrl: null, deleteName: '' }">
+<div class="max-w-6xl mx-auto space-y-6" x-data="{ deleteUrl: null, deleteName: '', cancelUrl: null, cancelName: '' }">
     @include('appointments._header', [
         'title' => $appointment->appointment_code ?? 'Appointment',
         'subtitle' => 'Appointment details',
@@ -119,13 +119,18 @@
             @if ($isStaff && $appointment->hasArrived())
                 <button name="appointment_status" value="completed" class="{{ $button }}">Mark completed</button>
             @endif
-            @if ($appointment->isEditable())
-                @if ($isStaff && $appointment->isOpen())
-                    <button name="appointment_status" value="no_show" class="{{ $button }}">Mark no-show</button>
-                @endif
-                <button name="appointment_status" value="cancelled" onclick="return confirm('Cancel this appointment?')" class="{{ $button }}">Cancel appointment</button>
+            @if ($isStaff && $appointment->isOpen())
+                <button name="appointment_status" value="no_show" class="{{ $button }}">Mark no-show</button>
             @endif
         </form>
+
+        @if ($appointment->canBeCancelledBy(auth()->user()))
+            <button type="button" class="{{ $button }}"
+                    data-url="{{ route('appointments.status', $appointment) }}" data-name="{{ $appointment->appointment_code }}"
+                    @click="cancelUrl = $el.dataset.url; cancelName = $el.dataset.name">Cancel appointment</button>
+        @elseif ($appointment->isEditable())
+            <p class="text-sm">Online cancelling closes {{ \App\Models\Appointment::CANCEL_MINUTES }} minutes after booking. Please contact the clinic.</p>
+        @endif
 
         @if ($isAdmin)
             <button type="button" class="px-4 py-2 rounded-xl bg-red-700 text-white text-sm font-semibold hover:bg-red-800"
@@ -135,6 +140,7 @@
     </div>
 
     @include('appointments._delete')
+    @include('appointments._cancel')
     @include('appointments._checked_in')
 </div>
 @endsection
