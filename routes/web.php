@@ -1,8 +1,6 @@
 <?php
 
-use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\AvailedServiceController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\LandingController;
 use Illuminate\Support\Facades\Route;
@@ -18,13 +16,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Shared Authenticated Navigation Routes (Admin & Customer)
 Route::middleware('auth')->group(function () {
-    Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
-    Route::post('/appointments', [AppointmentController::class, 'store'])->name('appointments.store');
-    Route::delete('/appointments/{id}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
-
-    Route::post('/availed-services', [AvailedServiceController::class, 'store'])->name('availed-services.store');
-    Route::delete('/availed-services/{id}', [AvailedServiceController::class, 'destroy'])->name('availed-services.destroy');
-
     // Staff (Frontdesk & Cashier)
     Route::get('/staff', [\App\Http\Controllers\StaffController::class, 'index'])->name('staff.index');
     Route::patch('/staff/appointments/{id}/queue', [\App\Http\Controllers\StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
@@ -43,3 +34,6 @@ Route::middleware('auth')->group(function () {
 
 // Member 2: patients, doctors, services, schedules
 require __DIR__.'/member2.php';
+
+// Member 3: appointments, availed services, check-in and reminders
+require __DIR__.'/member3.php';
