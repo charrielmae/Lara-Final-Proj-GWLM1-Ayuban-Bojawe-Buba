@@ -21,7 +21,7 @@
     <table class="w-full text-left text-sm">
         <thead class="border-b border-[#eadfe3] bg-[#faf6f8] text-xs uppercase text-[#735c65]">
             <tr>
-                @foreach (['Service', 'Description', 'Duration', 'Price', 'Status', 'Actions'] as $heading)
+                @foreach (['Service', 'Description', 'Assigned doctor', 'Duration', 'Price', 'Status', 'Actions'] as $heading)
                     <th class="p-3">{{ $heading }}</th>
                 @endforeach
             </tr>
@@ -31,6 +31,13 @@
                 <tr class="border-t border-[#eadfe3]">
                     <td class="p-3 font-bold">{{ $service->service_name }}</td>
                     <td class="p-3 text-xs text-[#735c65]">{{ $service->description }}</td>
+                    <td class="p-3 text-xs">
+                        @forelse ($service->doctorServices->pluck('doctor')->filter()->unique('id') as $doctor)
+                            <a href="{{ route('doctors.show', $doctor) }}" class="block whitespace-nowrap font-semibold hover:underline">{{ $doctor->full_name }}</a>
+                        @empty
+                            <span class="text-[#735c65]">No doctor yet</span>
+                        @endforelse
+                    </td>
                     <td class="p-3">{{ $service->duration_minutes }} mins</td>
                     <td class="p-3 font-bold text-[#6b1d3a]">&#8369;{{ number_format($service->default_price, 2) }}</td>
                     <td class="p-3">{{ ucfirst($service->service_status) }}</td>
@@ -46,7 +53,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="p-6 text-center text-[#735c65]">No services found.</td></tr>
+                <tr><td colspan="7" class="p-6 text-center text-[#735c65]">No services found.</td></tr>
             @endforelse
         </tbody>
     </table>

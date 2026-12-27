@@ -14,7 +14,7 @@ class ServiceController extends Controller
     {
         $search = trim((string) $request->query('search'));
 
-        $services = Service::query()
+        $services = Service::with('doctorServices.doctor')
             ->when($search !== '', fn ($q) => $q->where('service_name', 'like', "%$search%"))
             ->orderBy('service_name')
             ->paginate(10)
