@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use MongoDB\Laravel\Eloquent\Model;
 
 class AvailedService extends Model
@@ -23,7 +24,7 @@ class AvailedService extends Model
     {
         return [
             'quantity' => 'integer',
-            'price_at_booking' => 'decimal:2',
+            'price_at_booking' => 'float',
         ];
     }
 
@@ -35,5 +36,10 @@ class AvailedService extends Model
     public function doctorService()
     {
         return $this->belongsTo(DoctorService::class, 'doctor_services_id', '_id');
+    }
+
+    protected function subtotal(): Attribute
+    {
+        return Attribute::get(fn () => (float) $this->price_at_booking * (int) $this->quantity);
     }
 }
