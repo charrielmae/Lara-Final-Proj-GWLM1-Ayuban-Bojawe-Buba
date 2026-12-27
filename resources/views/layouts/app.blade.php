@@ -62,18 +62,31 @@
                 🌓 Toggle Dark / Light Mode
             </button>
 
-            <div class="px-2">
-                <p class="text-xs font-bold truncate">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</p>
-                <p class="text-[11px] text-[#735c65] dark:text-slate-300 truncate">{{ auth()->user()->email }}</p>
-            </div>
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit"
-                        class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-[#240A12] transition">
-                    Logout
+            <!-- AvatarDropdown (Logout only) -->
+            <div class="relative" x-data="{ open: false }">
+                <button type="button" @click="open = !open"
+                        class="w-full flex items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-[#faf8f9] dark:hover:bg-[#240A12] transition text-left">
+                    <div class="w-9 h-9 rounded-full bg-[#6b1d3a] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        {{ strtoupper(substr(auth()->user()->first_name, 0, 1) . substr(auth()->user()->last_name, 0, 1)) }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold truncate">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</p>
+                        <p class="text-[11px] text-[#735c65] dark:text-slate-300 truncate">{{ auth()->user()->email }}</p>
+                    </div>
                 </button>
-            </form>
+
+                <div x-show="open" @click.away="open = false" x-transition
+                     class="absolute bottom-full left-0 mb-2 w-40 rounded-xl border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#4A3A40] p-1.5 shadow-lg z-50"
+                     style="display: none;">
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit"
+                                class="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-[#240A12] transition">
+                            Log out
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
     </aside>
 

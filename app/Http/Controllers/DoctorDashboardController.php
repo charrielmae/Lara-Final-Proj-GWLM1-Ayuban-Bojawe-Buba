@@ -50,6 +50,7 @@ class DoctorDashboardController extends Controller
 
         $doctorServices = $doctor->services()->with('service')->get();
         $leaveDates = $doctor->doctors_calendar['leave_dates'] ?? [];
+        $leaveRemarks = $doctor->doctors_calendar['leave_remarks'] ?? [];
 
         return view('doctor.dashboard', compact(
             'doctor',
@@ -59,6 +60,7 @@ class DoctorDashboardController extends Controller
             'priorityPatient',
             'doctorServices',
             'leaveDates',
+            'leaveRemarks',
             'today'
         ));
     }
@@ -102,23 +104,30 @@ class DoctorDashboardController extends Controller
 
     public function toggleLeaveDate(Request $request)
     {
-        $request->validate(['date' => 'required|date_format:Y-m-d']);
+        $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'remark' => 'nullable|string|max:100',
+        ]);
 
         $doctor = $this->currentDoctor();
-        $calendar = $doctor->doctors_calendar ?? ['leave_dates' => []];
+        $calendar = $doctor->doctors_calendar ?? ['leave_dates' => [], 'leave_remarks' => []];
         $leaveDates = $calendar['leave_dates'] ?? [];
+        $leaveRemarks = $calendar['leave_remarks'] ?? [];
 
         if (in_array($request->date, $leaveDates)) {
             $leaveDates = array_values(array_diff($leaveDates, [$request->date]));
+            unset($leaveRemarks[$request->date]);
         } else {
             $leaveDates[] = $request->date;
             sort($leaveDates);
+            $leaveRemarks[$request->date] = $request->remark ?: 'On Leave';
         }
 
         $calendar['leave_dates'] = $leaveDates;
+        $calendar['leave_remarks'] = $leaveRemarks;
         $doctor->update(['doctors_calendar' => $calendar]);
 
-        return back()->with('success', 'Calendar updated.');
+        return back()->with('success', 'Calendar Updated');
     }
 
     public function toggleService(DoctorService $doctorService)
