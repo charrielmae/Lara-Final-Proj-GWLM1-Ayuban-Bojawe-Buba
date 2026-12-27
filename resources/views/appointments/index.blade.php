@@ -66,6 +66,9 @@
             </div>
 
             <div class="md:col-span-3">
+                <p class="text-[11px] text-[#735c65] dark:text-[#D98A9B] mb-2">
+                    Booking Hours — Weekdays: 8:00 AM – 11:30 AM &amp; 1:00 PM – 4:30 PM | Saturday: 8:00 AM – 11:30 AM (Closed Sundays &amp; 12:00 PM – 1:00 PM)
+                </p>
                 <button type="submit"
                         class="px-5 py-2.5 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold hover:bg-[#54152d] transition">
                     Book Appointment

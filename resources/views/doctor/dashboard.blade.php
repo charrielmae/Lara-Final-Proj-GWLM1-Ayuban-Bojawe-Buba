@@ -84,7 +84,8 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 p-6 lg:p-8 overflow-x-hidden">
+    <main class="flex-1 p-6 lg:p-8 overflow-x-hidden flex flex-col justify-between">
+        <div>
         <!-- Top Bar -->
         <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
@@ -396,6 +397,7 @@
                     <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#6b1d3a] text-white text-xs font-semibold">Upload</button>
                 </div>
             </form>
+        </div>
         </div>
 
         @include('partials.clinic-vmo')

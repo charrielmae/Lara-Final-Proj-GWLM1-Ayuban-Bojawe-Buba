@@ -132,7 +132,8 @@
         </div>
     </aside>
 
-    <main class="flex-1 p-6 lg:p-8 overflow-x-hidden">
+    <main class="flex-1 p-6 lg:p-8 overflow-x-hidden flex flex-col justify-between">
+        <div>
         @if(session('success'))
             <div class="alert-success">{{ session('success') }}</div>
         @endif
@@ -286,6 +287,7 @@
                     </div>
                 </div>
             </div>
+        </div>
         </div>
 
         @include('partials.clinic-vmo')

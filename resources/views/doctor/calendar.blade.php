@@ -158,7 +158,8 @@
         </div>
     </aside>
 
-    <main class="flex-1 p-6 lg:p-8 overflow-x-hidden">
+    <main class="flex-1 p-6 lg:p-8 overflow-x-hidden flex flex-col justify-between">
+        <div>
 
 <div class="cal-grid">
     <div>
@@ -189,6 +190,9 @@
             </div>
             <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:13px;">
                 <span>Saturday</span><strong>8:00 AM – 12:00 PM</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:13px;">
+                <span>Lunch Break (Daily)</span><strong>12:00 PM – 1:00 PM</strong>
             </div>
             <div style="display:flex; justify-content:space-between; padding:6px 0; font-size:13px;">
                 <span>Max Reading Slots</span><strong>20 patients / day</strong>
@@ -443,6 +447,7 @@
     renderCalendar();
     renderDetails();
 </script>
+        </div>
         @include('partials.clinic-vmo')
     </main>
 </div>

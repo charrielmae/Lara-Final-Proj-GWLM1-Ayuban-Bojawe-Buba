@@ -17,7 +17,6 @@
         <div>
             <h4 class="font-bold text-[#6b1d3a] dark:text-[#A83D5A] mb-1">Objectives</h4>
             <ul class="list-disc pl-4 space-y-1 text-[#735c65] dark:text-slate-300">
-                <li><strong>Accurate &amp; Timely Results:</strong> Dependable lab (CBC) and imaging (X-ray) with quick turnaround.</li>
                 <li><strong>Accessible &amp; Compassionate Care:</strong> Affordable, respectful care for the community.</li>
                 <li><strong>Safety &amp; Quality Standards:</strong> Strict hygiene, reliable equipment, and professional protocols.</li>
                 <li><strong>Preventive Health:</strong> Routine check-ups, screening packages, and clear health guidance.</li>
