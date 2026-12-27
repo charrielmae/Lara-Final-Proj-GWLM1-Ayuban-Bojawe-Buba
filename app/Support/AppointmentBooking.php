@@ -307,9 +307,8 @@ class AppointmentBooking
     public static function slotsLeft(string $date, string $doctorId, bool $walkIn = false): int
     {
         return max(0, min(
-            $walkIn
-                ? Appointment::WALK_IN_DAILY_LIMIT - Appointment::approvedOn($date, null, null, true)
-                : Appointment::DAILY_LIMIT - Appointment::approvedOn($date, null, null, false),
+            Appointment::DAILY_LIMIT - Appointment::approvedOn($date),
+            $walkIn ? Appointment::WALK_IN_DAILY_LIMIT - Appointment::approvedOn($date, null, null, true) : Appointment::DAILY_LIMIT,
             Appointment::DOCTOR_DAILY_LIMIT - Appointment::approvedOn($date, null, $doctorId),
         ));
     }
@@ -323,7 +322,10 @@ class AppointmentBooking
             if (Appointment::approvedOn($date, $ignoreId, null, true) >= Appointment::WALK_IN_DAILY_LIMIT) {
                 return "$day is full for walk-ins. The limit is ".Appointment::WALK_IN_DAILY_LIMIT.' per day.';
             }
-        } elseif (Appointment::approvedOn($date, $ignoreId, null, false) >= Appointment::DAILY_LIMIT) {
+        }
+
+        // The clinic's total for the day, walk-ins and online bookings together.
+        if (Appointment::approvedOn($date, $ignoreId) >= Appointment::DAILY_LIMIT) {
             return "$day is full. The limit is ".Appointment::DAILY_LIMIT.' approved appointments per day.';
         }
 

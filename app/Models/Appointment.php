@@ -12,12 +12,12 @@ class Appointment extends Model
     protected $collection = 'appointments';
 
     // At most this many approved appointments per day, for the whole clinic.
-    const DAILY_LIMIT = 100;
+    const DAILY_LIMIT = 200;
 
     // At most this many of them for the same doctor.
     const DOCTOR_DAILY_LIMIT = 20;
 
-    // Approved walk-ins per day. They are counted apart from DAILY_LIMIT.
+    // Approved walk-ins per day. They also count toward DAILY_LIMIT.
     const WALK_IN_DAILY_LIMIT = 200;
 
     // A customer can cancel only this soon after booking. Staff have no limit.
