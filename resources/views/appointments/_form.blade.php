@@ -1,0 +1,247 @@
+{{-- Used by create and edit. $appointment is null on create. --}}
+@php
+    $field = 'w-full mt-1 px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm bg-white text-[#1f1318]';
+    $label = 'block text-xs font-semibold text-[#735c65] dark:text-[#eadfe3]';
+    $card = 'bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-6';
+@endphp
+
+<form method="POST" id="booking-form" class="grid lg:grid-cols-3 gap-6 items-start"
+      action="{{ $appointment ? route('appointments.update', $appointment) : route('appointments.store') }}">
+    @csrf
+    @if ($appointment)
+        @method('PUT')
+    @endif
+
+    <div class="{{ $card }} lg:col-span-2 grid sm:grid-cols-2 gap-4">
+        @if ($isStaff)
+            <label class="{{ $label }} sm:col-span-2">Patient
+                <select name="patient_id" required class="{{ $field }}">
+                    <option value="">Select a patient</option>
+                    @foreach ($patients as $patient)
+                        <option value="{{ $patient->id }}" @selected(old('patient_id', $appointment?->patient_id) === (string) $patient->id)>
+                            {{ $patient->last_name }}, {{ $patient->first_name }} ({{ $patient->patient_code }})
+                        </option>
+                    @endforeach
+                </select>
+                @if ($appointment && ! $appointment->patient_id)
+                    <span class="font-normal">Booked online by {{ $appointment->patient_name }}. Choose their patient record.</span>
+                @endif
+                @error('patient_id') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+            </label>
+        @endif
+
+        <label class="{{ $label }} sm:col-span-2">Doctor
+            <select name="doctor_id" id="doctor" required class="{{ $field }}">
+                <option value="">Select a doctor</option>
+                @foreach ($doctors as $doctor)
+                    <option value="{{ $doctor->id }}" @selected(old('doctor_id', $appointment?->doctor_id) === (string) $doctor->id)>
+                        Dr. {{ $doctor->first_name }} {{ $doctor->last_name }} ({{ $doctor->specialization }})
+                    </option>
+                @endforeach
+            </select>
+            @error('doctor_id') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+        </label>
+
+        <label class="{{ $label }}">Date
+            <input type="date" name="appointment_date" id="date" required class="{{ $field }}"
+                   @unless ($appointment) min="{{ today()->toDateString() }}" @endunless
+                   value="{{ old('appointment_date', $appointment?->appointment_date) }}">
+            @error('appointment_date') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+        </label>
+
+        <label class="{{ $label }}">Start time
+            <input type="time" name="start_time" id="start" required class="{{ $field }}"
+                   value="{{ old('start_time', $appointment?->start_time) }}">
+            @error('start_time') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+        </label>
+
+        <fieldset class="sm:col-span-2">
+            <legend class="{{ $label }} mb-1">Services</legend>
+            <div id="services" class="rounded-xl border border-[#eadfe3] dark:border-[#A83D5A]/40 divide-y divide-[#eadfe3] dark:divide-[#A83D5A]/40 text-sm">
+                <p class="p-3.5 text-[#735c65] dark:text-[#eadfe3]">Select a doctor to see their services.</p>
+            </div>
+            @error('service_ids') <span class="text-xs font-semibold text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+            @error('quantities.*') <span class="text-xs font-semibold text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+        </fieldset>
+
+        <label class="{{ $label }} sm:col-span-2">Reason for visit
+            <input type="text" name="reason_for_visit" maxlength="255" required class="{{ $field }}"
+                   value="{{ old('reason_for_visit', $appointment?->reason_for_visit) }}">
+            @error('reason_for_visit') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+        </label>
+
+        <label class="{{ $label }} sm:col-span-2">Remarks (optional)
+            <textarea name="remarks" rows="2" maxlength="1000" class="{{ $field }}">{{ old('remarks', $appointment?->remarks) }}</textarea>
+            @error('remarks') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+        </label>
+    </div>
+
+    <div class="space-y-6 lg:sticky lg:top-8">
+        <section class="{{ $card }}">
+            <h2 class="text-base font-bold mb-2">Schedule check</h2>
+            <p id="slot" aria-live="polite" class="text-sm">Choose a doctor, service, date and time.</p>
+        </section>
+
+        <section class="{{ $card }}">
+            <h2 class="text-base font-bold mb-3">Fee summary</h2>
+            <dl id="fees" class="space-y-2 text-sm"></dl>
+            <div class="flex justify-between mt-3 pt-3 border-t border-[#eadfe3] dark:border-[#A83D5A]/40 font-bold">
+                <span>Total</span><span id="total">₱0.00</span>
+            </div>
+        </section>
+
+        <div class="flex items-center gap-4">
+            <button class="px-5 py-2.5 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold hover:bg-[#54152d]">
+                {{ $appointment ? 'Save changes' : 'Book appointment' }}
+            </button>
+            <a href="{{ $appointment ? route('appointments.show', $appointment) : route('appointments.index') }}" class="text-sm font-semibold hover:underline">Back</a>
+        </div>
+    </div>
+</form>
+
+<script>
+    // The total here is only a preview. The server computes it again when saving.
+    const catalog = @json($catalog);       // doctor id => { fee, services }
+    const saved = @json($saved);           // prices saved at booking (edit page)
+    let selected = @json($selected);       // service ids that are ticked
+    const quantities = @json($quantities); // service id => quantity
+    const ignoreId = @json($appointment ? (string) $appointment->id : null);
+
+    const byId = (id) => document.getElementById(id);
+    const peso = (amount) => '₱' + amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const currentDoctor = () => catalog[byId('doctor').value];
+    const consultationFee = () => byId('doctor').value === saved.doctor_id ? saved.fee : currentDoctor().fee;
+    const priceOf = (service) => saved.prices[service.id] ?? service.price;
+
+    // 1. The service list follows the chosen doctor.
+    function showServices() {
+        const box = byId('services');
+        box.replaceChildren();
+
+        if (!currentDoctor() || currentDoctor().services.length === 0) {
+            const note = document.createElement('p');
+            note.className = 'p-3.5';
+            note.textContent = currentDoctor() ? 'This doctor has no services yet.' : 'Select a doctor to see their services.';
+            box.append(note);
+            return;
+        }
+
+        currentDoctor().services.forEach((service) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-3 p-3.5';
+
+            const label = document.createElement('label');
+            label.className = 'flex items-center gap-3 flex-1 cursor-pointer';
+
+            const tick = document.createElement('input');
+            tick.type = 'checkbox';
+            tick.name = 'service_ids[]';
+            tick.value = service.id;
+            tick.checked = selected.includes(service.id);
+
+            const text = document.createElement('span');
+            text.textContent = `${service.name} (${service.minutes} min, ${service.days}) ${peso(priceOf(service))}`;
+
+            const quantity = document.createElement('input');
+            quantity.type = 'number';
+            quantity.name = `quantities[${service.id}]`;
+            quantity.min = 1;
+            quantity.max = 20;
+            quantity.value = quantities[service.id] ?? 1;
+            quantity.disabled = !tick.checked;
+            quantity.setAttribute('aria-label', `Quantity of ${service.name}`);
+            quantity.className = 'w-16 px-2 py-1 rounded-lg border border-[#eadfe3] bg-white text-[#1f1318] disabled:opacity-40';
+
+            tick.addEventListener('change', () => {
+                quantity.disabled = !tick.checked;
+                selected = tick.checked ? [...selected, service.id] : selected.filter((id) => id !== service.id);
+                refresh();
+            });
+            quantity.addEventListener('input', () => {
+                quantities[service.id] = quantity.value;
+                showTotal();
+            });
+
+            label.append(tick, text);
+            row.append(label, quantity);
+            box.append(row);
+        });
+    }
+
+    // 2. Total = consultation fee + price x quantity of each ticked service.
+    function showTotal() {
+        const list = byId('fees');
+        list.replaceChildren();
+        let total = 0;
+
+        const addLine = (name, amount) => {
+            const line = document.createElement('div');
+            const dt = document.createElement('dt');
+            const dd = document.createElement('dd');
+            line.className = 'flex justify-between gap-3';
+            dt.textContent = name;
+            dd.textContent = peso(amount);
+            line.append(dt, dd);
+            list.append(line);
+            total += amount;
+        };
+
+        if (currentDoctor()) {
+            addLine('Consultation fee', consultationFee());
+            currentDoctor().services.filter((service) => selected.includes(service.id)).forEach((service) => {
+                const quantity = Number(quantities[service.id] ?? 1) || 0;
+                addLine(`${service.name} x ${quantity}`, priceOf(service) * quantity);
+            });
+        }
+
+        byId('total').textContent = peso(total);
+    }
+
+    // 3. Ask the server if the slot is free. The same rules run again on save.
+    let checkNumber = 0;
+    async function checkSlot() {
+        const thisCheck = ++checkNumber;
+        const chosen = currentDoctor() ? currentDoctor().services.filter((service) => selected.includes(service.id)) : [];
+        const say = (message, color = '') => {
+            byId('slot').textContent = message;
+            byId('slot').className = `text-sm font-semibold ${color}`;
+        };
+
+        if (!chosen.length || !byId('date').value || !byId('start').value) {
+            return say('Choose a doctor, service, date and time.');
+        }
+
+        const query = new URLSearchParams({
+            doctor_id: byId('doctor').value,
+            appointment_date: byId('date').value,
+            start_time: byId('start').value.slice(0, 5),
+        });
+        chosen.forEach((service) => query.append('service_ids[]', service.id));
+        if (ignoreId) query.append('ignore', ignoreId);
+
+        try {
+            const response = await fetch(`{{ route('appointments.availability') }}?${query}`, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error();
+            const slot = await response.json();
+            if (thisCheck !== checkNumber) return; // a newer check is running
+
+            slot.problem
+                ? say(slot.problem, 'text-red-700 dark:text-red-300')
+                : say(`This slot is free. The visit ends at ${slot.end_time}.`, 'text-green-700 dark:text-green-300');
+        } catch {
+            say('The slot could not be checked now. It will be checked when you save.');
+        }
+    }
+
+    function refresh() {
+        showTotal();
+        checkSlot();
+    }
+
+    byId('doctor').addEventListener('change', () => { selected = []; showServices(); refresh(); });
+    byId('date').addEventListener('change', checkSlot);
+    byId('start').addEventListener('change', checkSlot);
+
+    showServices();
+    refresh();
+</script>
