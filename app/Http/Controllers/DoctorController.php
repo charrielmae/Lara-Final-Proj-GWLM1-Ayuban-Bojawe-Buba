@@ -104,7 +104,7 @@ class DoctorController extends Controller
 
     private function validated(Request $request, Doctor $doctor): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'first_name' => ['required', 'string', 'max:50'],
             'last_name' => ['required', 'string', 'max:50'],
             'specialization' => ['required', 'string', 'max:100'],
@@ -119,5 +119,10 @@ class DoctorController extends Controller
             'consultation_fee' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'doctors_status' => ['required', Rule::in(['active', 'inactive', 'on_break', 'on_leave'])],
         ]);
+
+        // Form values arrive as text, so store the fee as a number.
+        $data['consultation_fee'] = (float) $data['consultation_fee'];
+
+        return $data;
     }
 }

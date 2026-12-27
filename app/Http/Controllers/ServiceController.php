@@ -60,12 +60,18 @@ class ServiceController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'service_name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:480'],
             'default_price' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'service_status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
+
+        // Form values arrive as text, so store them as numbers.
+        $data['duration_minutes'] = (int) $data['duration_minutes'];
+        $data['default_price'] = (float) $data['default_price'];
+
+        return $data;
     }
 }

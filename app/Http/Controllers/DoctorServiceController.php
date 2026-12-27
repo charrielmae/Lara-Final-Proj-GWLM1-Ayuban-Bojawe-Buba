@@ -33,7 +33,7 @@ class DoctorServiceController extends Controller
                 [
                     'avail_start_time' => $data['avail_start_time'],
                     'avail_end_time' => $data['avail_end_time'],
-                    'slot_interval_time' => $data['slot_interval_time'],
+                    'slot_interval_time' => (int) $data['slot_interval_time'],
                     'availability_status' => $doctor->doctors_status === 'active' ? 'active' : 'inactive',
                 ]
             );
