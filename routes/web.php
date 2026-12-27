@@ -3,6 +3,7 @@
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailedServiceController;
+use App\Http\Controllers\DoctorCalendarController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\DoctorServiceController;
@@ -46,9 +47,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/staff/appointments/{id}/queue', [StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
     Route::patch('/staff/appointments/{id}/cancel', [StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
 
-    // Doctor Dashboard
+    // Doctor Dashboard & Calendar
     Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::get('/dashboard', [DoctorDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/calendar', [DoctorCalendarController::class, 'index'])->name('calendar.index');
+        Route::post('/calendar/save', [DoctorCalendarController::class, 'save'])->name('calendar.save');
+        Route::delete('/calendar/{date}', [DoctorCalendarController::class, 'destroy'])->name('calendar.destroy');
         Route::patch('/status', [DoctorDashboardController::class, 'updateStatus'])->name('status.update');
         Route::patch('/appointments/{appointment}/status', [DoctorDashboardController::class, 'updateAppointmentStatus'])->name('appointments.status');
         Route::patch('/appointments/{appointment}/remarks', [DoctorDashboardController::class, 'updateRemarks'])->name('appointments.remarks');

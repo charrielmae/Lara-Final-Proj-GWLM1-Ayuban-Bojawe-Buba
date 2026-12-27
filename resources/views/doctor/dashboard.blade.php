@@ -11,7 +11,9 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
-<body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors" x-data="{ activeTab: 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }">
+<body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors"
+      x-data="{ activeTab: localStorage.getItem('doctorTab') || 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }"
+      x-init="$watch('activeTab', val => localStorage.setItem('doctorTab', val))">
 
 <div class="flex min-h-screen">
     <!-- Left Sidebar -->
@@ -38,11 +40,10 @@
                         class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>My Appointments</span>
                 </button>
-                <button type="button" @click="activeTab = 'calendar'"
-                        :class="activeTab === 'calendar' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
-                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
+                <a href="{{ route('doctor.calendar.index') }}"
+                   class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Calendar</span>
-                </button>
+                </a>
                 <button type="button" @click="activeTab = 'services'"
                         :class="activeTab === 'services' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
                         class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
