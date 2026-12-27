@@ -54,12 +54,15 @@
             @error('appointment_date') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
 
-        <label class="{{ $label }}">Start time
-            <input type="time" name="start_time" id="start" required class="{{ $field }}"
+        <div class="{{ $label }} sm:col-span-2">
+            <p class="mb-2">Start time <span id="start-label" class="ml-1 text-sm font-bold text-[#6b1d3a] dark:text-white"></span></p>
+            {{-- Kept for the form and the error checks. The buttons below fill it. --}}
+            <input type="text" name="start_time" id="start" required tabindex="-1" aria-label="Start time" class="sr-only"
                    value="{{ old('start_time', $appointment?->start_time) }}">
-            <span class="block mt-1 font-normal">No visits during lunch, {{ \App\Support\AppointmentBooking::lunchLabel() }}.</span>
+            <div id="times" class="space-y-3"></div>
+            <span class="block mt-2 font-normal">Lunch break is {{ \App\Support\AppointmentBooking::lunchLabel() }}. Greyed times are too late for the chosen services.</span>
             @error('start_time') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
-        </label>
+        </div>
 
         <fieldset class="sm:col-span-2">
             <legend class="{{ $label }} mb-1">Services</legend>
@@ -271,9 +274,74 @@
         byId('total').textContent = peso(total);
     }
 
+    // Start times as buttons, every 30 minutes within duty hours.
+    const dutyTimes = @json(\App\Support\AppointmentBooking::DUTY_HOURS);
+    const lunch = @json([\App\Support\AppointmentBooking::LUNCH_START, \App\Support\AppointmentBooking::LUNCH_END]);
+    const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const toTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const clock = (time) => new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    function showTimes() {
+        const box = byId('times');
+        const focused = box.contains(document.activeElement) ? document.activeElement.dataset.time : null;
+        const value = byId('start').value.slice(0, 5);
+        const date = byId('date').value;
+        const hours = date && dutyTimes[new Date(`${date}T00:00`).toLocaleDateString('en-US', { weekday: 'long' })];
+        byId('start-label').textContent = value ? clock(value) : '';
+        box.replaceChildren();
+
+        const note = (text) => {
+            const line = document.createElement('p');
+            line.className = 'rounded-xl border border-dashed border-[#eadfe3] p-3.5 text-sm font-normal';
+            line.textContent = text;
+            box.append(line);
+        };
+        if (!date) return note('Choose a date first.');
+        if (!hours) return note('The clinic is closed on this date.');
+
+        const length = (currentDoctor()?.services ?? [])
+            .filter((service) => selected.includes(service.id))
+            .reduce((total, service) => total + (Number(service.minutes) || 30), 0) || 30;
+        const [opens, closes] = hours.map(toMinutes);
+        const [lunchStart, lunchEnd] = lunch.map(toMinutes);
+        const halfDay = currentDoctor()?.leaves[date] === 'half';
+
+        [['Morning', opens, Math.min(lunchStart, closes)], ['Afternoon', Math.max(lunchEnd, opens), halfDay ? 0 : closes]].forEach(([title, from, to]) => {
+            if (from >= to) return;
+            const heading = document.createElement('p');
+            heading.textContent = title;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 mt-1';
+
+            for (let minutes = from; minutes < to; minutes += 30) {
+                const time = toTime(minutes);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.time = time;
+                button.textContent = clock(time);
+                button.disabled = minutes + length > to;
+                button.setAttribute('aria-pressed', time === value);
+                button.className = 'rounded-xl border py-2 text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed '
+                    + (time === value ? 'border-[#6b1d3a] bg-[#6b1d3a] text-white' : 'border-[#eadfe3] bg-white text-[#1f1318] enabled:hover:border-[#6b1d3a]');
+                button.addEventListener('click', () => {
+                    byId('start').value = time;
+                    byId('start').dispatchEvent(new Event('change'));
+                });
+                grid.append(button);
+            }
+
+            const group = document.createElement('div');
+            group.append(heading, grid);
+            box.append(group);
+        });
+
+        if (focused) box.querySelector(`[data-time="${focused}"]`)?.focus();
+    }
+
     // 5. Ask the server if the slot is free. The same rules run again on save.
     let checkNumber = 0;
     async function checkSlot() {
+        showTimes();
         const thisCheck = ++checkNumber;
         const chosen = currentDoctor() ? currentDoctor().services.filter((service) => selected.includes(service.id)) : [];
         const say = (message, color = '') => {
