@@ -185,7 +185,7 @@ class AppointmentController extends Controller
         return response()->json([
             'problem' => $slot['problem'],
             'end_time' => $slot['end_time'] ? Carbon::parse($slot['end_time'])->format('g:i A') : null,
-            'slots_left' => max(0, Appointment::DAILY_LIMIT - Appointment::approvedOn($data['appointment_date'])),
+            'slots_left' => AppointmentBooking::slotsLeft($data['appointment_date'], $data['doctor_id']),
         ]);
     }
 
@@ -275,7 +275,6 @@ class AppointmentController extends Controller
             'customers' => $this->isStaff() ? User::where('role', 'customer')->orderBy('last_name')->orderBy('first_name')->get() : collect(),
             'doctors' => $doctors,
             'catalog' => $catalog,
-            'dailyLimit' => Appointment::DAILY_LIMIT,
             'saved' => [
                 'doctor_id' => $appointment?->doctor_id,
                 'fee' => (float) $appointment?->consultation_fee_at_booking,

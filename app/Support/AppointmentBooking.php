@@ -61,8 +61,8 @@ class AppointmentBooking
         $name = "Dr. {$doctor->last_name}";
         $day = Carbon::parse($date)->format('l');
 
-        if (Appointment::approvedOn($date, $ignoreId) >= Appointment::DAILY_LIMIT) {
-            return $this->result(self::fullMessage($date));
+        if ($full = self::fullMessage($date, (string) $doctor->id, $ignoreId)) {
+            return $this->result($full);
         }
 
         if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave'])) {
@@ -283,8 +283,8 @@ class AppointmentBooking
                 return 'The date of this booking has passed. Decline it instead.';
             }
 
-            if (Appointment::approvedOn($date) >= Appointment::DAILY_LIMIT) {
-                return self::fullMessage($date);
+            if ($full = self::fullMessage($date, $appointment->doctor_id)) {
+                return $full;
             }
 
             $appointment->update([
@@ -298,10 +298,29 @@ class AppointmentBooking
         });
     }
 
-    private static function fullMessage(string $date): string
+    // How many more bookings can be approved for this doctor on this date.
+    public static function slotsLeft(string $date, string $doctorId): int
     {
-        return Carbon::parse($date)->format('F j, Y').' is full. The limit is '
-            .Appointment::DAILY_LIMIT.' approved appointments per day.';
+        return max(0, min(
+            Appointment::DAILY_LIMIT - Appointment::approvedOn($date),
+            Appointment::DOCTOR_DAILY_LIMIT - Appointment::approvedOn($date, null, $doctorId),
+        ));
+    }
+
+    // Says which limit is reached, or null when there is still room.
+    private static function fullMessage(string $date, string $doctorId, ?string $ignoreId = null): ?string
+    {
+        $day = Carbon::parse($date)->format('F j, Y');
+
+        if (Appointment::approvedOn($date, $ignoreId) >= Appointment::DAILY_LIMIT) {
+            return "$day is full. The limit is ".Appointment::DAILY_LIMIT.' approved appointments per day.';
+        }
+
+        if (Appointment::approvedOn($date, $ignoreId, $doctorId) >= Appointment::DOCTOR_DAILY_LIMIT) {
+            return "This doctor is full on $day. The limit is ".Appointment::DOCTOR_DAILY_LIMIT.' approved appointments per doctor per day.';
+        }
+
+        return null;
     }
 
     // Makes the availed services match the form. Services that were

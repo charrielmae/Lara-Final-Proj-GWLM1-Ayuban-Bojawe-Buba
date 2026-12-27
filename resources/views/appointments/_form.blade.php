@@ -271,7 +271,7 @@
 
             slot.problem
                 ? refuse('start', slot.problem)
-                : say(`This slot is free. The visit ends at ${slot.end_time}. ${slot.slots_left} of {{ $dailyLimit }} approved slots are left on this day.`, 'text-green-700 dark:text-green-300');
+                : say(`This slot is free. The visit ends at ${slot.end_time}. This doctor has ${slot.slots_left} approved slots left on this day.`, 'text-green-700 dark:text-green-300');
         } catch {
             say('The slot could not be checked now. It will be checked when you save.');
         }
