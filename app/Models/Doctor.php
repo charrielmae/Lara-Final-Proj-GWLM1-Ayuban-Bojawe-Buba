@@ -31,6 +31,12 @@ class Doctor extends Model
         return $this->hasMany(DoctorService::class, 'doctor_id');
     }
 
+    // Ayuban's doctor dashboard reads the schedules by this name.
+    public function services()
+    {
+        return $this->doctorServices();
+    }
+
     public function appointments()
     {
         return $this->hasMany(Appointment::class, 'doctor_id');
