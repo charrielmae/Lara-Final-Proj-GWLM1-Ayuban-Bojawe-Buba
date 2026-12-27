@@ -181,12 +181,13 @@ class AppointmentController extends Controller
             $data['start_time'],
             $data['service_ids'],
             $data['ignore'] ?? null,
+            $walkIn = $this->isStaff() && $request->boolean('walk_in'),
         );
 
         return response()->json([
             'problem' => $slot['problem'],
             'end_time' => $slot['end_time'] ? Carbon::parse($slot['end_time'])->format('g:i A') : null,
-            'slots_left' => AppointmentBooking::slotsLeft($data['appointment_date'], $data['doctor_id']),
+            'slots_left' => AppointmentBooking::slotsLeft($data['appointment_date'], $data['doctor_id'], $walkIn),
         ]);
     }
 

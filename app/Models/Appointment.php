@@ -17,6 +17,9 @@ class Appointment extends Model
     // At most this many of them for the same doctor.
     const DOCTOR_DAILY_LIMIT = 20;
 
+    // Approved walk-ins per day. They are counted apart from DAILY_LIMIT.
+    const WALK_IN_DAILY_LIMIT = 200;
+
     // A customer can cancel only this soon after booking. Staff have no limit.
     const CANCEL_MINUTES = 30;
 
@@ -126,12 +129,13 @@ class Appointment extends Model
     }
 
     // How many approved appointments a date already has, for the clinic or for one doctor.
-    public static function approvedOn(string $date, ?string $ignoreId = null, ?string $doctorId = null): int
+    public static function approvedOn(string $date, ?string $ignoreId = null, ?string $doctorId = null, ?bool $walkIn = null): int
     {
         return self::where('appointment_date', $date)
             ->whereNotIn('appointment_status', self::NOT_APPROVED)
             ->when($ignoreId, fn ($query) => $query->where('_id', '!=', $ignoreId))
             ->when($doctorId, fn ($query) => $query->where('doctor_id', $doctorId))
+            ->when($walkIn !== null, fn ($query) => $query->where('patient_type', $walkIn ? '=' : '!=', 'walk_in'))
             ->count();
     }
 

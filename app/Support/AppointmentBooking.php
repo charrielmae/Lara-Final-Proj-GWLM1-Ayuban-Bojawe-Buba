@@ -56,12 +56,12 @@ class AppointmentBooking
      *
      * @return array{problem: ?string, end_time: ?string, schedules: \Illuminate\Support\Collection}
      */
-    public function check(Doctor $doctor, string $date, string $start, array $serviceIds, ?string $ignoreId = null): array
+    public function check(Doctor $doctor, string $date, string $start, array $serviceIds, ?string $ignoreId = null, bool $walkIn = false): array
     {
         $name = "Dr. {$doctor->last_name}";
         $day = Carbon::parse($date)->format('l');
 
-        if ($full = self::fullMessage($date, (string) $doctor->id, $ignoreId)) {
+        if ($full = self::fullMessage($date, (string) $doctor->id, $ignoreId, $walkIn)) {
             return $this->result($full);
         }
 
@@ -214,6 +214,7 @@ class AppointmentBooking
                 $data['start_time'],
                 array_map('strval', array_keys($quantities)),
                 $appointment ? (string) $appointment->id : null,
+                ($data['patient_type'] ?? null) === 'walk_in',
             );
 
             if ($slot['problem']) {
@@ -287,7 +288,7 @@ class AppointmentBooking
                 return 'The date of this booking has passed. Decline it instead.';
             }
 
-            if ($full = self::fullMessage($date, $appointment->doctor_id)) {
+            if ($full = self::fullMessage($date, $appointment->doctor_id, null, $appointment->isWalkIn())) {
                 return $full;
             }
 
@@ -303,20 +304,26 @@ class AppointmentBooking
     }
 
     // How many more bookings can be approved for this doctor on this date.
-    public static function slotsLeft(string $date, string $doctorId): int
+    public static function slotsLeft(string $date, string $doctorId, bool $walkIn = false): int
     {
         return max(0, min(
-            Appointment::DAILY_LIMIT - Appointment::approvedOn($date),
+            $walkIn
+                ? Appointment::WALK_IN_DAILY_LIMIT - Appointment::approvedOn($date, null, null, true)
+                : Appointment::DAILY_LIMIT - Appointment::approvedOn($date, null, null, false),
             Appointment::DOCTOR_DAILY_LIMIT - Appointment::approvedOn($date, null, $doctorId),
         ));
     }
 
     // Says which limit is reached, or null when there is still room.
-    private static function fullMessage(string $date, string $doctorId, ?string $ignoreId = null): ?string
+    private static function fullMessage(string $date, string $doctorId, ?string $ignoreId = null, bool $walkIn = false): ?string
     {
         $day = Carbon::parse($date)->format('F j, Y');
 
-        if (Appointment::approvedOn($date, $ignoreId) >= Appointment::DAILY_LIMIT) {
+        if ($walkIn) {
+            if (Appointment::approvedOn($date, $ignoreId, null, true) >= Appointment::WALK_IN_DAILY_LIMIT) {
+                return "$day is full for walk-ins. The limit is ".Appointment::WALK_IN_DAILY_LIMIT.' per day.';
+            }
+        } elseif (Appointment::approvedOn($date, $ignoreId, null, false) >= Appointment::DAILY_LIMIT) {
             return "$day is full. The limit is ".Appointment::DAILY_LIMIT.' approved appointments per day.';
         }
 

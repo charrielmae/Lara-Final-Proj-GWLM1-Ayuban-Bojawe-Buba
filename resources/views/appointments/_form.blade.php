@@ -311,6 +311,7 @@
         });
         chosen.forEach((service) => query.append('service_ids[]', service.id));
         if (ignoreId) query.append('ignore', ignoreId);
+        if (document.querySelector('[name="patient_type"]:checked')?.value === 'walk_in') query.append('walk_in', 1);
 
         try {
             const response = await fetch(`{{ route('appointments.availability') }}?${query}`, { headers: { Accept: 'application/json' } });
