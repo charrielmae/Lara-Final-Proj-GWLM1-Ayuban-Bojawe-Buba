@@ -80,6 +80,9 @@
         <section class="{{ $card }}">
             <h2 class="text-base font-bold mb-2">Schedule check</h2>
             <p id="slot" aria-live="polite" class="text-sm">Choose a doctor, service, date and time.</p>
+            <p class="text-xs mt-3 text-[#735c65] dark:text-[#eadfe3]">
+                {{ $appointment ? 'Changing the date, time or doctor needs the admin\'s approval again.' : 'New bookings are pending until the admin approves them.' }}
+            </p>
         </section>
 
         <section class="{{ $card }}">
@@ -227,7 +230,7 @@
 
             slot.problem
                 ? say(slot.problem, 'text-red-700 dark:text-red-300')
-                : say(`This slot is free. The visit ends at ${slot.end_time}.`, 'text-green-700 dark:text-green-300');
+                : say(`This slot is free. The visit ends at ${slot.end_time}. ${slot.slots_left} of {{ $dailyLimit }} approved slots are left on this day.`, 'text-green-700 dark:text-green-300');
         } catch {
             say('The slot could not be checked now. It will be checked when you save.');
         }

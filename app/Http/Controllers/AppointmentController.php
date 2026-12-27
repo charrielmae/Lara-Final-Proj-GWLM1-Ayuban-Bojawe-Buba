@@ -74,13 +74,13 @@ class AppointmentController extends Controller
         $appointment = $booking->save($data, Auth::user());
 
         return redirect()->route('appointments.show', $appointment)
-            ->with('success', "Appointment {$appointment->appointment_code} booked.");
+            ->with('success', "Appointment {$appointment->appointment_code} booked. It is waiting for the admin's approval.");
     }
 
     public function show(Appointment $appointment)
     {
         $this->canSee($appointment);
-        $appointment->load(['user', 'patient', 'doctor', 'checkedInBy', 'availedServices.doctorService.service']);
+        $appointment->load(['user', 'patient', 'doctor', 'approvedBy', 'checkedInBy', 'availedServices.doctorService.service']);
 
         // Services that can still be added while the patient is at the clinic.
         $addable = collect();
@@ -100,7 +100,7 @@ class AppointmentController extends Controller
 
     public function edit(Appointment $appointment)
     {
-        if (! $appointment->isOpen()) {
+        if (! $appointment->isEditable()) {
             return $this->notEditable($appointment);
         }
 
@@ -109,14 +109,14 @@ class AppointmentController extends Controller
 
     public function update(Request $request, Appointment $appointment, AppointmentBooking $booking)
     {
-        if (! $appointment->isOpen()) {
+        if (! $appointment->isEditable()) {
             return $this->notEditable($appointment);
         }
 
         $booking->save($this->validateForm($request, $appointment), Auth::user(), $appointment);
 
         return redirect()->route('appointments.show', $appointment)
-            ->with('success', "Appointment {$appointment->appointment_code} updated.");
+            ->with('success', "Appointment {$appointment->appointment_code} updated.".($appointment->isPending() ? ' It is waiting for the admin\'s approval.' : ''));
     }
 
     // Cancel, no-show or completed. A customer may only cancel their own booking.
@@ -130,8 +130,11 @@ class AppointmentController extends Controller
 
         abort_if(! $this->isStaff() && $status !== 'cancelled', 403);
 
-        // Completed needs a check-in first. The other two need a visit that has not started.
-        $allowed = $status === 'completed' ? $appointment->hasArrived() : $appointment->isOpen();
+        $allowed = match ($status) {
+            'completed' => $appointment->hasArrived(), // needs a check-in first
+            'no_show' => $appointment->isOpen(),       // needs an approved booking
+            'cancelled' => $appointment->isEditable(), // pending or approved, not yet arrived
+        };
 
         if (! $allowed) {
             return back()->withErrors(['appointment_status' => "A {$appointment->status_label} appointment cannot be changed to ".str_replace('_', ' ', $status).'.']);
@@ -173,6 +176,7 @@ class AppointmentController extends Controller
         return response()->json([
             'problem' => $slot['problem'],
             'end_time' => $slot['end_time'] ? Carbon::parse($slot['end_time'])->format('g:i A') : null,
+            'slots_left' => max(0, Appointment::DAILY_LIMIT - Appointment::approvedOn($data['appointment_date'])),
         ]);
     }
 
@@ -249,6 +253,7 @@ class AppointmentController extends Controller
             'patients' => $this->isStaff() ? Patient::orderBy('last_name')->orderBy('first_name')->get() : collect(),
             'doctors' => $doctors,
             'catalog' => $catalog,
+            'dailyLimit' => Appointment::DAILY_LIMIT,
             'saved' => [
                 'doctor_id' => $appointment?->doctor_id,
                 'fee' => (float) $appointment?->consultation_fee_at_booking,

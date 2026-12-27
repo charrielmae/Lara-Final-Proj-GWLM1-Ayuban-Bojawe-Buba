@@ -10,7 +10,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-// The booking rules: doctor's schedule, double booking, end time and saved prices.
+// The booking rules: daily limit, doctor's schedule, double booking, end time,
+// saved prices and admin approval.
 // Used by the form (live check) and again by the server when saving.
 class AppointmentBooking
 {
@@ -43,6 +44,10 @@ class AppointmentBooking
     {
         $name = "Dr. {$doctor->last_name}";
         $day = Carbon::parse($date)->format('l');
+
+        if (Appointment::approvedOn($date, $ignoreId) >= Appointment::DAILY_LIMIT) {
+            return $this->result(self::fullMessage($date));
+        }
 
         if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave'])
             || in_array($date, $doctor->doctors_calendar['leave_dates'] ?? [])) {
@@ -83,7 +88,7 @@ class AppointmentBooking
         // Two visits overlap when each one starts before the other ends.
         $taken = Appointment::where('doctor_id', (string) $doctor->id)
             ->where('appointment_date', $date)
-            ->where('appointment_status', '!=', 'cancelled')
+            ->whereNotIn('appointment_status', ['cancelled', 'declined'])
             ->where('start_time', '<', $end)
             ->where('end_time', '>', $start)
             ->when($ignoreId, fn ($query) => $query->where('_id', '!=', $ignoreId))
@@ -120,18 +125,19 @@ class AppointmentBooking
             $isNew = ! $appointment;
             $appointment ??= new Appointment([
                 'appointment_code' => $this->nextCode($data['appointment_date']),
-                'appointment_status' => 'scheduled',
                 'created_by' => (string) $user->id,
                 'user_id' => $data['user_id'] ?? null,
             ]);
 
             $moved = $isNew
                 || $appointment->appointment_date !== $data['appointment_date']
-                || $appointment->start_time !== $data['start_time'];
+                || $appointment->start_time !== $data['start_time']
+                || $appointment->doctor_id !== (string) $doctor->id;
 
+            // A new booking, or a new date, time or doctor, needs the admin's approval.
             if ($moved) {
                 $appointment->fill([
-                    'appointment_status' => $isNew ? 'scheduled' : 'rescheduled',
+                    'appointment_status' => 'pending',
                     'reminder_status' => 'pending',
                     'reminder_at' => Carbon::parse($data['appointment_date'])->subDay()->setTime(8, 0),
                     'reminder_sent_at' => null,
@@ -157,6 +163,44 @@ class AppointmentBooking
 
             return $appointment;
         });
+    }
+
+    // Approves a pending booking. Returns the problem, or null when approved.
+    public function approve(Appointment $appointment, User $admin): ?string
+    {
+        $date = $appointment->appointment_date;
+
+        // The same lock as save(), so two approvals cannot both take the last slot.
+        return Cache::store('file')->lock('booking-'.$date, 10)->block(5, function () use ($appointment, $admin, $date) {
+            $appointment->refresh();
+
+            if (! $appointment->isPending() || $appointment->appointment_date !== $date) {
+                return 'This booking was changed by someone else. Please check it again.';
+            }
+
+            if ($date < today()->toDateString()) {
+                return 'The date of this booking has passed. Decline it instead.';
+            }
+
+            if (Appointment::approvedOn($date) >= Appointment::DAILY_LIMIT) {
+                return self::fullMessage($date);
+            }
+
+            $appointment->update([
+                // It was approved before, so this approval is for a new schedule.
+                'appointment_status' => $appointment->approved_at ? 'rescheduled' : 'scheduled',
+                'approved_by' => (string) $admin->id,
+                'approved_at' => now(),
+            ]);
+
+            return null;
+        });
+    }
+
+    private static function fullMessage(string $date): string
+    {
+        return Carbon::parse($date)->format('F j, Y').' is full. The limit is '
+            .Appointment::DAILY_LIMIT.' approved appointments per day.';
     }
 
     // Makes the availed services match the form. Services that were

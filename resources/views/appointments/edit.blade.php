@@ -6,7 +6,7 @@
 <div class="max-w-6xl mx-auto space-y-6">
     @include('appointments._header', [
         'title' => 'Edit '.$appointment->appointment_code,
-        'subtitle' => 'Changing the date or time marks the appointment as rescheduled.',
+        'subtitle' => 'A new date, time or doctor needs approval again.',
     ])
 
     @include('appointments._form')
