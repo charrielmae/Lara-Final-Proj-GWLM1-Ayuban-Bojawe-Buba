@@ -130,6 +130,14 @@ class AppointmentController extends Controller
 
         abort_if(! $this->isStaff() && $status !== 'cancelled', 403);
 
+        if ($status === 'cancelled') {
+            $this->confirmPassword($request);
+
+            if ($appointment->isEditable() && ! $appointment->canBeCancelledBy(Auth::user())) {
+                return back()->withErrors(['appointment_status' => 'Customers can cancel only within '.Appointment::CANCEL_MINUTES.' minutes of booking. Please contact the clinic.']);
+            }
+        }
+
         $allowed = match ($status) {
             'completed' => $appointment->hasArrived(), // needs a check-in first
             'no_show' => $appointment->isOpen(),       // needs an approved booking
@@ -145,8 +153,9 @@ class AppointmentController extends Controller
         return back()->with('success', "Appointment {$appointment->appointment_code} marked as {$appointment->status_label}.");
     }
 
-    public function destroy(Appointment $appointment)
+    public function destroy(Request $request, Appointment $appointment)
     {
+        $this->confirmPassword($request);
         $appointment->delete(); // its availed services are deleted by the model
 
         return redirect()->route('appointments.index')
@@ -276,6 +285,15 @@ class AppointmentController extends Controller
         }
 
         return $query->get()->map(fn ($patient) => (string) $patient->id)->all();
+    }
+
+    // The user types their own password again before cancelling or deleting.
+    private function confirmPassword(Request $request): void
+    {
+        $request->validate(
+            ['password' => ['required', 'string', 'current_password']],
+            ['password.current_password' => 'Incorrect password. Nothing was changed.'],
+        );
     }
 
     private function isStaff(): bool

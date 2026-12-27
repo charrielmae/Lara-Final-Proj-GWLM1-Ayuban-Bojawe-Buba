@@ -14,6 +14,9 @@ class Appointment extends Model
     // At most this many approved appointments per day, for the whole clinic.
     const DAILY_LIMIT = 100;
 
+    // A customer can cancel only this soon after booking. Staff have no limit.
+    const CANCEL_MINUTES = 30;
+
     const STATUSES = ['pending', 'declined', 'scheduled', 'rescheduled', 'checked_in', 'completed', 'cancelled', 'no_show'];
 
     // Waiting for the admin ("pending"), refused, or called off.
@@ -127,6 +130,16 @@ class Appointment extends Model
     public function isEditable(): bool
     {
         return $this->isPending() || $this->isOpen();
+    }
+
+    public function canBeCancelledBy(User $user): bool
+    {
+        if (! $this->isEditable()) {
+            return false;
+        }
+
+        return in_array($user->role, ['admin', 'staff'])
+            || ($this->created_at && $this->created_at->gte(now()->subMinutes(self::CANCEL_MINUTES)));
     }
 
     public function isOpen(): bool
