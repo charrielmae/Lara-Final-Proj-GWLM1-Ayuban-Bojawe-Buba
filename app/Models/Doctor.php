@@ -12,8 +12,15 @@ class Doctor extends Model
     protected $table = 'doctors';
 
     protected $fillable = [
-        'first_name', 'last_name', 'specialization', 'phone_num', 'email',
-        'consultation_fee', 'doctors_status', 'doctors_calendar',
+        'first_name',
+        'last_name',
+        'specialization',
+        'phone_num',
+        'email',
+        'consultation_fee',
+        'doctors_status',
+        'doctors_calendar',
+        'profile_image',
     ];
 
     protected $casts = [

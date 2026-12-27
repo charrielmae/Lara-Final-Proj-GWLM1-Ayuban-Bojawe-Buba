@@ -89,6 +89,24 @@ class DoctorController extends Controller
         return back()->with('success', "{$doctor->full_name} is now {$doctor->doctors_status}.");
     }
 
+    public function uploadPhoto(Request $request, string $id)
+    {
+        $request->validate([
+            'profile_image' => ['required', 'image', 'max:2048'],
+        ]);
+
+        $doctor = Doctor::findOrFail($id);
+        $file = $request->file('profile_image');
+        $filename = $doctor->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+        $file->move(public_path('uploads/doctors'), $filename);
+
+        $doctor->update([
+            'profile_image' => '/uploads/doctors/' . $filename,
+        ]);
+
+        return back()->with('success', 'Profile photo updated!');
+    }
+
     public function destroy(Doctor $doctor)
     {
         if (class_exists(Appointment::class) && $doctor->appointments()->exists()) {

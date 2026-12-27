@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DoctorCalendarController;
+use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\DoctorDashboardController;
+use App\Http\Controllers\DoctorProfileController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 
 // Public Landing & Auth (3 Portals: Customer, Doctor, Admin)
@@ -16,14 +20,25 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Shared Authenticated Navigation Routes (Admin & Customer)
 Route::middleware('auth')->group(function () {
-    // Staff (Frontdesk & Cashier)
-    Route::get('/staff', [\App\Http\Controllers\StaffController::class, 'index'])->name('staff.index');
-    Route::patch('/staff/appointments/{id}/queue', [\App\Http\Controllers\StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
-    Route::patch('/staff/appointments/{id}/cancel', [\App\Http\Controllers\StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
+    // Doctor profile photo upload (kept from dev-member1-Ayuban)
+    Route::post('/doctors/{id}/photo', [DoctorController::class, 'uploadPhoto'])->name('doctors.photo');
 
-    // Doctor Dashboard
+    // Staff (Frontdesk & Cashier)
+    Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::patch('/staff/appointments/{id}/queue', [StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
+    Route::patch('/staff/appointments/{id}/cancel', [StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
+
+    // Doctor Dashboard & Calendar
     Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::get('/dashboard', [DoctorDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/calendar', [DoctorCalendarController::class, 'index'])->name('calendar.index');
+        Route::post('/calendar/save', [DoctorCalendarController::class, 'save'])->name('calendar.save');
+        Route::delete('/calendar/{date}', [DoctorCalendarController::class, 'destroy'])->name('calendar.destroy');
+        Route::get('/profile', [DoctorProfileController::class, 'index'])->name('profile.index');
+        Route::post('/profile/photo', [DoctorProfileController::class, 'updatePhoto'])->name('profile.photo');
+        Route::put('/profile/info', [DoctorProfileController::class, 'updateInfo'])->name('profile.info');
+        Route::put('/profile/bio', [DoctorProfileController::class, 'updateBio'])->name('profile.bio');
+        Route::put('/profile/security', [DoctorProfileController::class, 'updateSecurity'])->name('profile.security');
         Route::patch('/status', [DoctorDashboardController::class, 'updateStatus'])->name('status.update');
         Route::patch('/appointments/{appointment}/status', [DoctorDashboardController::class, 'updateAppointmentStatus'])->name('appointments.status');
         Route::patch('/appointments/{appointment}/remarks', [DoctorDashboardController::class, 'updateRemarks'])->name('appointments.remarks');

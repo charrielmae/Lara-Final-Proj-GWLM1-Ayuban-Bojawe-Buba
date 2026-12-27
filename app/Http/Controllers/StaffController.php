@@ -29,7 +29,17 @@ class StaffController extends Controller
         $transactions = AvailedService::with(['appointment.user', 'appointment.doctor', 'doctorService.service'])
             ->get();
 
-        return view('staff.index', compact('appointments', 'doctors', 'doctorSchedules', 'transactions'));
+        $today = now()->toDateString();
+        $doctorSlots = [];
+        foreach ($doctors as $doc) {
+            $approved = Appointment::where('doctor_id', (string) $doc->id)
+                ->where('appointment_date', $today)
+                ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
+                ->count();
+            $doctorSlots[(string) $doc->id] = max(0, 20 - $approved);
+        }
+
+        return view('staff.index', compact('appointments', 'doctors', 'doctorSchedules', 'transactions', 'doctorSlots'));
     }
 
     public function updateQueue(Request $request, string $id)
@@ -46,6 +56,14 @@ class StaffController extends Controller
         ]);
 
         return redirect()->route('staff.index')->with('success', 'Queue & priority number updated.');
+    }
+
+    public function approveAppointment(string $id)
+    {
+        $appointment = Appointment::findOrFail($id);
+        $appointment->update(['appointment_status' => 'scheduled']);
+
+        return redirect()->route('staff.index')->with('success', 'Appointment approved.');
     }
 
     public function cancelNoShow(string $id)

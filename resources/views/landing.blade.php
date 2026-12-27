@@ -74,7 +74,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('login') }}" class="space-y-4">
+        <form method="POST" action="{{ route('login') }}" onsubmit="localStorage.setItem('doctorTab', 'dashboard')" class="space-y-4">
             @csrf
             <input type="hidden" name="portal" value="{{ $portal }}">
             <div>

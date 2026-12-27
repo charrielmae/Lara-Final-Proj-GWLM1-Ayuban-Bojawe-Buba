@@ -127,7 +127,16 @@
                                     </button>
                                 </form>
                             </td>
-                            <td class="px-5 py-3.5 text-right">
+                            <td class="px-5 py-3.5 text-right space-x-2">
+                                @if ($appointment->appointment_status === 'pending')
+                                    <form method="POST" action="{{ route('staff.appointments.approve', $appointment->id) }}" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline">
+                                            Approve
+                                        </button>
+                                    </form>
+                                @endif
                                 @if ($appointment->appointment_status !== 'cancelled')
                                     <button type="button"
                                             @click="cancelDialog = true; cancelAction = '{{ route('staff.appointments.cancel', $appointment->id) }}'"

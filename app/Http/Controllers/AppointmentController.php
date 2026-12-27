@@ -9,6 +9,7 @@ use App\Support\AppointmentBooking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 // Who may open each page is set in routes/member3.php.
 class AppointmentController extends Controller

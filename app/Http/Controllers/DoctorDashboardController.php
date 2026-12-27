@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\DoctorLeave;
 use App\Models\DoctorService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ class DoctorDashboardController extends Controller
         $appointments = Appointment::with(['patient', 'availedServices.doctorService.service'])
             ->where('doctor_id', (string) $doctor->id)
             ->where('appointment_date', $today)
+            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
             ->get()
             ->sortBy([
                 fn ($a, $b) => ($a->priority_number ?? PHP_INT_MAX) <=> ($b->priority_number ?? PHP_INT_MAX),
@@ -30,11 +32,17 @@ class DoctorDashboardController extends Controller
             ])
             ->values();
 
+        $approvedCount = $appointments
+            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
+            ->count();
+        $slotsLeft = max(0, 20 - $approvedCount);
+
         $stats = [
             'total' => $appointments->count(),
             'completed' => $appointments->where('appointment_status', 'completed')->count(),
             'waiting' => $appointments->whereIn('appointment_status', ['waiting', 'priority_waiting'])->count(),
             'scheduled' => $appointments->where('appointment_status', 'scheduled')->count(),
+            'slots_left' => $slotsLeft,
         ];
 
         $nextInLine = $appointments
@@ -49,7 +57,11 @@ class DoctorDashboardController extends Controller
             ->first();
 
         $doctorServices = $doctor->services()->with('service')->get();
-        $leaveDates = $doctor->doctors_calendar['leave_dates'] ?? [];
+        $doctorLeaves = DoctorLeave::where('doctor_id', (string) auth()->id())
+            ->orderBy('leave_date')
+            ->get();
+        $leaveDates = $doctorLeaves->pluck('leave_date')->map(fn ($d) => (string) $d)->values()->all();
+        $leaveRemarks = $doctorLeaves->mapWithKeys(fn ($l) => [(string) $l->leave_date => $l->remarks ?: 'On Leave'])->all();
 
         return view('doctor.dashboard', compact(
             'doctor',
@@ -59,6 +71,7 @@ class DoctorDashboardController extends Controller
             'priorityPatient',
             'doctorServices',
             'leaveDates',
+            'leaveRemarks',
             'today'
         ));
     }
@@ -81,7 +94,7 @@ class DoctorDashboardController extends Controller
         abort_if((string) $appointment->doctor_id !== (string) $doctor->id, 403);
 
         $request->validate([
-            'appointment_status' => 'required|in:scheduled,waiting,priority_waiting,in_consultation,completed,cancelled',
+            'appointment_status' => 'required|in:scheduled,waiting,priority_waiting,ongoing,in_consultation,completed,cancelled',
         ]);
 
         $appointment->update(['appointment_status' => $request->appointment_status]);
@@ -102,23 +115,28 @@ class DoctorDashboardController extends Controller
 
     public function toggleLeaveDate(Request $request)
     {
-        $request->validate(['date' => 'required|date_format:Y-m-d']);
+        $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'remark' => 'nullable|string|max:100',
+        ]);
 
-        $doctor = $this->currentDoctor();
-        $calendar = $doctor->doctors_calendar ?? ['leave_dates' => []];
-        $leaveDates = $calendar['leave_dates'] ?? [];
+        $doctorId = (string) auth()->id();
+        $existing = DoctorLeave::where('doctor_id', $doctorId)
+            ->where('leave_date', $request->date)
+            ->first();
 
-        if (in_array($request->date, $leaveDates)) {
-            $leaveDates = array_values(array_diff($leaveDates, [$request->date]));
+        if ($existing) {
+            $existing->delete();
         } else {
-            $leaveDates[] = $request->date;
-            sort($leaveDates);
+            DoctorLeave::create([
+                'doctor_id' => $doctorId,
+                'leave_date' => $request->date,
+                'status' => 'leave',
+                'remarks' => $request->remark ?: 'On Leave',
+            ]);
         }
 
-        $calendar['leave_dates'] = $leaveDates;
-        $doctor->update(['doctors_calendar' => $calendar]);
-
-        return back()->with('success', 'Calendar updated.');
+        return back()->with('success', 'Calendar Updated');
     }
 
     public function toggleService(DoctorService $doctorService)
