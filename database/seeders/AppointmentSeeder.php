@@ -5,12 +5,12 @@ namespace Database\Seeders;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\DoctorService;
-use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
-// Run after the User, Patient, Doctor, Service and DoctorService seeders.
+// Run after the Doctor, Service and DoctorService seeders.
+// It adds its own sample customers, because every appointment belongs to one.
 class AppointmentSeeder extends Seeder
 {
     public function run(): void
@@ -28,7 +28,9 @@ class AppointmentSeeder extends Seeder
         ];
         $reasons = ['Follow-up check-up', 'Fever and cough', 'Annual physical exam', 'Chest pain', 'Laboratory request', 'Pre-employment requirement'];
 
-        $patients = Patient::orderBy('patient_code')->get();
+        $this->call(CustomerSeeder::class);
+
+        $customers = User::where('role', 'customer')->orderBy('last_name')->get();
         $staff = User::whereIn('role', ['staff', 'admin'])->orderBy('role', 'desc')->first();
         $admin = User::where('role', 'admin')->first(); // only an admin can approve
         $count = 0;
@@ -55,7 +57,7 @@ class AppointmentSeeder extends Seeder
                 Appointment::firstOrCreate(
                     ['appointment_code' => sprintf('A-%s-%03d', $date->format('ymd'), $i + 1)],
                     [
-                        'patient_id' => (string) $patients[$count % $patients->count()]->id,
+                        'user_id' => (string) $customers[$count % $customers->count()]->id,
                         'doctor_id' => $doctorId,
                         'created_by' => $staff ? (string) $staff->id : null,
                         'appointment_date' => $date->toDateString(),
