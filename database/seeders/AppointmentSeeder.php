@@ -22,14 +22,15 @@ class AppointmentSeeder extends Seeder
             -3 => ['completed', 'cancelled'],
             -1 => ['completed', 'completed'],
             0 => ['checked_in', 'checked_in', 'scheduled', 'scheduled'],
-            1 => ['scheduled', 'rescheduled', 'scheduled'],
-            3 => ['scheduled', 'cancelled'],
-            6 => ['scheduled'],
+            1 => ['scheduled', 'rescheduled', 'scheduled', 'pending'],
+            3 => ['scheduled', 'cancelled', 'pending'],
+            6 => ['scheduled', 'pending'],
         ];
         $reasons = ['Follow-up check-up', 'Fever and cough', 'Annual physical exam', 'Chest pain', 'Laboratory request', 'Pre-employment requirement'];
 
         $patients = Patient::orderBy('patient_code')->get();
         $staff = User::whereIn('role', ['staff', 'admin'])->orderBy('role', 'desc')->first();
+        $admin = User::where('role', 'admin')->first(); // only an admin can approve
         $count = 0;
 
         foreach ($plan as $offset => $statuses) {
@@ -46,6 +47,8 @@ class AppointmentSeeder extends Seeder
                 $end = $start->copy()->addMinutes($schedule->service->duration_minutes);
                 $nextStart[$doctorId] = $end->copy();
 
+                $approved = ! in_array($status, Appointment::NOT_APPROVED);
+
                 // These patients came to the clinic, so they had a queue number.
                 $arrived = in_array($status, ['checked_in', 'completed']);
 
@@ -61,6 +64,8 @@ class AppointmentSeeder extends Seeder
                         'appointment_status' => $status,
                         'reason_for_visit' => $reasons[$count % count($reasons)],
                         'consultation_fee_at_booking' => (float) (Doctor::find($doctorId)->consultation_fee ?? 0),
+                        'approved_by' => $approved && $admin ? (string) $admin->id : null,
+                        'approved_at' => $approved ? $date->copy()->subDays(8)->setTime(9, 0) : null,
                         'queue_number' => $arrived ? ++$queue : null,
                         'checked_in_at' => $arrived ? $start->copy()->subMinutes(15) : null,
                         'checked_in_by' => $arrived && $staff ? (string) $staff->id : null,
