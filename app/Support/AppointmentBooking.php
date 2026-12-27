@@ -31,10 +31,10 @@ class AppointmentBooking
     const LUNCH_START = '12:00';
     const LUNCH_END = '13:00';
 
-    // Doctors who can be booked.
+    // Doctors shown on the form. A doctor who is on leave is listed but cannot be chosen.
     public static function bookableDoctors()
     {
-        return Doctor::whereNotIn('doctors_status', ['inactive', 'on_leave'])
+        return Doctor::where('doctors_status', '!=', 'inactive')
             ->orderBy('last_name')
             ->get();
     }
@@ -65,10 +65,12 @@ class AppointmentBooking
             return $this->result(self::fullMessage($date));
         }
 
-        $leave = $this->leaveOn($doctor, $date);
+        if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave'])) {
+            return $this->result("$name is not available for booking right now.");
+        }
 
-        if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave']) || $leave === 'leave') {
-            return $this->result("$name is not available on this date.");
+        if ($problem = self::leaveProblem($doctor, $date)) {
+            return $this->result($problem);
         }
 
         if (! isset(self::DUTY_HOURS[$day])) {
@@ -98,9 +100,8 @@ class AppointmentBooking
         $end = $endsAt->format('H:i');
 
         // Times are 24-hour "08:00" text, so they compare in the right order.
-        if ($leave === 'half' && $end > self::LUNCH_START) {
-            return $this->result("$name is on half-day duty on this date, mornings only. The visit must end by "
-                .Carbon::parse(self::LUNCH_START)->format('g:i A').'.', $end);
+        if ($problem = self::leaveProblem($doctor, $date, $end)) {
+            return $this->result($problem, $end);
         }
 
         if ($start < self::LUNCH_END && $end > self::LUNCH_START) {
@@ -129,12 +130,15 @@ class AppointmentBooking
         return $this->result(null, $end, $chosen);
     }
 
-    // What the doctor marked on their calendar: "leave" (whole day), "half" (mornings only) or null.
-    private function leaveOn(Doctor $doctor, string $date): ?string
+    // Leave and half days the doctor marked on their calendar, from the given date on:
+    // ['2026-12-31' => 'leave', '2027-01-04' => 'half']. The doctor's private remarks are left out.
+    public static function leavesOf(Doctor $doctor, string $from): array
     {
         // DoctorLeave comes from Member 1's branch. Before it, leave days were saved on the doctor.
         if (! class_exists(DoctorLeave::class)) {
-            return in_array($date, $doctor->doctors_calendar['leave_dates'] ?? []) ? 'leave' : null;
+            return collect($doctor->doctors_calendar['leave_dates'] ?? [])
+                ->filter(fn ($date) => $date >= $from)->sort()
+                ->mapWithKeys(fn ($date) => [$date => 'leave'])->all();
         }
 
         // Leave days are saved under the doctor's user account, which has the same email.
@@ -143,8 +147,43 @@ class AppointmentBooking
             : null;
 
         return $account
-            ? DoctorLeave::where('doctor_id', (string) $account->id)->where('leave_date', $date)->first()?->status
-            : null;
+            ? DoctorLeave::where('doctor_id', (string) $account->id)
+                ->where('leave_date', '>=', $from)
+                ->orderBy('leave_date')
+                ->get()
+                ->mapWithKeys(fn ($leave) => [$leave->leave_date => $leave->status])->all()
+            : [];
+    }
+
+    // Why the doctor's leave stops a visit, or null. $end is the time the visit ends, when known.
+    private static function leaveProblem(Doctor $doctor, string $date, ?string $end = null): ?string
+    {
+        $leave = self::leavesOf($doctor, $date)[$date] ?? null;
+        $name = "Dr. {$doctor->last_name}";
+
+        if ($leave === 'leave') {
+            return "$name is on leave on ".Carbon::parse($date)->format('F j, Y').'. Please choose another date.';
+        }
+
+        if ($leave === 'half' && $end > self::LUNCH_START) {
+            return "$name is on half-day duty on this date, mornings only. The visit must end by "
+                .Carbon::parse(self::LUNCH_START)->format('g:i A').'.';
+        }
+
+        return null;
+    }
+
+    // Duty hours on the days the doctor works: ['Mon, Wed, Fri: 8:00 AM to 5:00 PM', ...]
+    public static function dutyLabels($schedules): array
+    {
+        $days = $schedules->pluck('day_of_week');
+
+        return collect(self::DUTY_HOURS)
+            // A schedule without a weekday means every day.
+            ->filter(fn ($hours, $day) => $days->contains(fn ($worksOn) => ! $worksOn || strcasecmp($worksOn, $day) === 0))
+            ->groupBy(fn ($hours) => self::timeRange(...$hours), true)
+            ->map(fn ($group, $time) => $group->keys()->map(fn ($day) => substr($day, 0, 3))->implode(', ').": $time")
+            ->values()->all();
     }
 
     // 12:00 PM to 1:00 PM
@@ -233,6 +272,11 @@ class AppointmentBooking
 
             if (! $appointment->isPending() || $appointment->appointment_date !== $date) {
                 return 'This booking was changed by someone else. Please check it again.';
+            }
+
+            // The doctor may have marked a leave after this was booked.
+            if ($appointment->doctor && $problem = self::leaveProblem($appointment->doctor, $date, $appointment->end_time)) {
+                return $problem;
             }
 
             if ($date < today()->toDateString()) {

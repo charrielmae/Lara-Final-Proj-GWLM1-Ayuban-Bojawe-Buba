@@ -247,10 +247,13 @@ class AppointmentController extends Controller
     {
         $doctors = AppointmentBooking::bookableDoctors();
 
-        // Fees and services per doctor, read by the JavaScript on the form.
+        // Fees, services, duty hours and leave days per doctor, read by the JavaScript on the form.
         $catalog = $doctors->mapWithKeys(fn ($doctor) => [(string) $doctor->id => [
+            'name' => "Dr. {$doctor->last_name}",
             'fee' => (float) ($doctor->consultation_fee ?? 0),
-            'services' => AppointmentBooking::schedulesOf((string) $doctor->id)
+            'duty' => AppointmentBooking::dutyLabels($schedules = AppointmentBooking::schedulesOf((string) $doctor->id)),
+            'leaves' => (object) AppointmentBooking::leavesOf($doctor, today()->toDateString()),
+            'services' => $schedules
                 ->groupBy('service_id')
                 ->map(fn ($rows, $id) => [
                     'id' => (string) $id,
