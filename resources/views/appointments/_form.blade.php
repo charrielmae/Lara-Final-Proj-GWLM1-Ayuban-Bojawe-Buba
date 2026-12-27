@@ -35,8 +35,9 @@
             <select name="doctor_id" id="doctor" required class="{{ $field }}">
                 <option value="">Select a doctor</option>
                 @foreach ($doctors as $doctor)
-                    <option value="{{ $doctor->id }}" @selected(old('doctor_id', $appointment?->doctor_id) === (string) $doctor->id)>
-                        Dr. {{ $doctor->first_name }} {{ $doctor->last_name }} ({{ $doctor->specialization }})
+                    <option value="{{ $doctor->id }}" @selected(old('doctor_id', $appointment?->doctor_id) === (string) $doctor->id)
+                            @disabled($doctor->doctors_status === 'on_leave')>
+                        Dr. {{ $doctor->first_name }} {{ $doctor->last_name }} ({{ $doctor->specialization }}){{ $doctor->doctors_status === 'on_leave' ? ', on leave' : '' }}
                     </option>
                 @endforeach
             </select>
@@ -53,6 +54,7 @@
         <label class="{{ $label }}">Start time
             <input type="time" name="start_time" id="start" required class="{{ $field }}"
                    value="{{ old('start_time', $appointment?->start_time) }}">
+            <span class="block mt-1 font-normal">No visits during lunch, {{ \App\Support\AppointmentBooking::lunchLabel() }}.</span>
             @error('start_time') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
 
@@ -80,7 +82,9 @@
     <div class="space-y-6 lg:sticky lg:top-8">
         <section class="{{ $card }}">
             <h2 class="text-base font-bold mb-2">Schedule check</h2>
+            <p id="day" aria-live="polite" class="text-sm mb-2"></p>
             <p id="slot" aria-live="polite" class="text-sm">Choose a doctor, service, date and time.</p>
+            <div id="duty" class="text-sm"></div>
             <p class="text-xs mt-3 text-[#735c65] dark:text-[#eadfe3]">
                 {{ $appointment ? 'Changing the date, time or doctor needs the admin\'s approval again.' : 'New bookings are pending until the admin approves them.' }}
             </p>
@@ -107,6 +111,7 @@
     // The total here is only a preview. The server computes it again when saving.
     const catalog = @json($catalog);       // doctor id => { fee, services }
     const saved = @json($saved);           // prices saved at booking (edit page)
+    const clinicHours = @json($clinicHours); // weekday => duty hours
     let selected = @json($selected);       // service ids that are ticked
     const quantities = @json($quantities); // service id => quantity
     const ignoreId = @json($appointment ? (string) $appointment->id : null);
@@ -172,7 +177,56 @@
         });
     }
 
-    // 2. Total = consultation fee + price x quantity of each ticked service.
+    // 2. Duty hours and coming leave days of the chosen doctor.
+    const longDate = (date) => new Date(`${date}T00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    function showDuty() {
+        const box = byId('duty');
+        box.replaceChildren();
+        if (!currentDoctor()) return;
+
+        const addList = (title, lines) => {
+            const heading = document.createElement('p');
+            heading.className = 'font-bold mt-3';
+            heading.textContent = title;
+            const list = document.createElement('ul');
+            lines.forEach((line) => {
+                const item = document.createElement('li');
+                item.textContent = line;
+                list.append(item);
+            });
+            box.append(heading, list);
+        };
+
+        const { name, duty, leaves } = currentDoctor();
+        const days = Object.entries(leaves).map(([date, status]) => `${longDate(date)}: ${status === 'leave' ? 'on leave, no bookings' : 'half day, mornings only'}`);
+        // Days with the same hours share one line: Mon, Wed, Fri: 8:00 AM to 5:00 PM
+        const groups = {};
+        Object.entries(duty).forEach(([day, hours]) => (groups[hours] ??= []).push(day.slice(0, 3)));
+        const hours = Object.entries(groups).map(([time, weekdays]) => `${weekdays.join(', ')}: ${time}`);
+        addList(`Duty hours of ${name}`, hours.length ? hours : ['No duty days yet.']);
+        addList('Leave days', days.length ? days : ['No leave days coming up.']);
+    }
+
+    // 3. What the chosen date means, before a service or time is chosen.
+    // problem is set when nobody can book that day.
+    function checkDay() {
+        const date = byId('date').value;
+        if (!date) return { text: '' };
+
+        const day = longDate(date);
+        const weekday = new Date(`${date}T00:00`).toLocaleDateString('en-US', { weekday: 'long' });
+        const doctor = currentDoctor();
+
+        if (!clinicHours[weekday]) return { text: day, problem: `The clinic is closed on ${weekday}. Please choose another date.` };
+        if (!doctor) return { text: `${day}: the clinic is open ${clinicHours[weekday]}.` };
+        if (doctor.leaves[date] === 'leave') return { text: day, problem: `${doctor.name} is on leave on this date. Please choose another date.` };
+        if (!doctor.duty[weekday]) return { text: day, problem: `${doctor.name} has no duty on ${weekday}. Please choose another date.` };
+        if (doctor.leaves[date] === 'half') return { text: `${day}: ${doctor.name} is on half-day duty, mornings only.` };
+
+        return { text: `${day}: ${doctor.name} is on duty ${doctor.duty[weekday]}.` };
+    }
+
+    // 4. Total = consultation fee + price x quantity of each ticked service.
     function showTotal() {
         const list = byId('fees');
         list.replaceChildren();
@@ -201,7 +255,7 @@
         byId('total').textContent = peso(total);
     }
 
-    // 3. Ask the server if the slot is free. The same rules run again on save.
+    // 5. Ask the server if the slot is free. The same rules run again on save.
     let checkNumber = 0;
     async function checkSlot() {
         const thisCheck = ++checkNumber;
@@ -210,10 +264,25 @@
             byId('slot').textContent = message;
             byId('slot').className = `text-sm font-semibold ${color}`;
         };
+        // Shows the problem and stops the form from being sent.
+        const refuse = (input, message) => {
+            say(message, 'text-red-700 dark:text-red-300');
+            byId(input).setCustomValidity(message);
+        };
+        byId('date').setCustomValidity('');
+        byId('start').setCustomValidity('');
 
-        if (!chosen.length || !byId('date').value || !byId('start').value) {
-            return say('Choose a doctor, service, date and time.');
-        }
+        const day = checkDay();
+        byId('day').textContent = day.text;
+        if (day.problem) return refuse('date', day.problem);
+
+        const missing = [
+            !currentDoctor() && 'doctor',
+            !chosen.length && 'service',
+            !byId('date').value && 'date',
+            !byId('start').value && 'start time',
+        ].filter(Boolean);
+        if (missing.length) return say(`Still to choose: ${missing.join(', ')}.`);
 
         const query = new URLSearchParams({
             doctor_id: byId('doctor').value,
@@ -230,8 +299,8 @@
             if (thisCheck !== checkNumber) return; // a newer check is running
 
             slot.problem
-                ? say(slot.problem, 'text-red-700 dark:text-red-300')
-                : say(`This slot is free. The visit ends at ${slot.end_time}. ${slot.slots_left} of {{ $dailyLimit }} approved slots are left on this day.`, 'text-green-700 dark:text-green-300');
+                ? refuse('start', slot.problem)
+                : say(`This slot is free. The visit ends at ${slot.end_time}. This doctor has ${slot.slots_left} approved slots left on this day.`, 'text-green-700 dark:text-green-300');
         } catch {
             say('The slot could not be checked now. It will be checked when you save.');
         }
@@ -242,10 +311,11 @@
         checkSlot();
     }
 
-    byId('doctor').addEventListener('change', () => { selected = []; showServices(); refresh(); });
+    byId('doctor').addEventListener('change', () => { selected = []; showServices(); showDuty(); refresh(); });
     byId('date').addEventListener('change', checkSlot);
     byId('start').addEventListener('change', checkSlot);
 
     showServices();
+    showDuty();
     refresh();
 </script>
