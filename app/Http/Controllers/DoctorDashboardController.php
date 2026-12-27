@@ -94,7 +94,7 @@ class DoctorDashboardController extends Controller
         abort_if((string) $appointment->doctor_id !== (string) $doctor->id, 403);
 
         $request->validate([
-            'appointment_status' => 'required|in:scheduled,waiting,priority_waiting,in_consultation,completed,cancelled',
+            'appointment_status' => 'required|in:scheduled,waiting,priority_waiting,ongoing,in_consultation,completed,cancelled',
         ]);
 
         $appointment->update(['appointment_status' => $request->appointment_status]);

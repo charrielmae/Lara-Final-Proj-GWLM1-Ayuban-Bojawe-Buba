@@ -9,12 +9,6 @@
         <p class="text-sm text-[#735c65]">Manage clinic services stored in MongoDB.</p>
     </div>
 
-    @if (session('success'))
-        <div class="p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-800 text-sm">
-            {{ session('success') }}
-        </div>
-    @endif
-
     @if (in_array(auth()->user()->role, ['admin', 'staff']))
     <div class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-6">
         <h2 class="text-base font-bold mb-4">Add Service</h2>

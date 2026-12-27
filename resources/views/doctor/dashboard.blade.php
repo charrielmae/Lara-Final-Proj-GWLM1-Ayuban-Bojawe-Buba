@@ -234,19 +234,17 @@
                                             {{ $appt->availedServices->map(fn($as) => $as->doctorService->service->service_name ?? '')->filter()->implode(', ') ?: '—' }}
                                         </td>
                                         <td class="px-4 py-3.5">
-                                            @php
-                                                $statusClasses = [
-                                                    'in_consultation' => 'bg-teal-100 text-teal-800',
-                                                    'waiting' => 'bg-sky-100 text-sky-800',
-                                                    'priority_waiting' => 'bg-amber-100 text-amber-800',
-                                                    'scheduled' => 'bg-slate-100 text-slate-700',
-                                                    'completed' => 'bg-emerald-100 text-emerald-800',
-                                                    'cancelled' => 'bg-rose-100 text-rose-800',
-                                                ];
-                                            @endphp
-                                            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $statusClasses[$appt->appointment_status] ?? 'bg-slate-100 text-slate-700' }}">
-                                                {{ ucwords(str_replace('_', ' ', $appt->appointment_status)) }}
-                                            </span>
+                                            <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
+                                                @csrf
+                                                @method('PATCH')
+                                                <select name="appointment_status" onchange="this.form.submit()"
+                                                        class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#240A12] text-[#1f1318] dark:text-white cursor-pointer">
+                                                    <option value="scheduled" {{ $appt->appointment_status === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
+                                                    <option value="ongoing" {{ in_array($appt->appointment_status, ['ongoing', 'in_consultation']) ? 'selected' : '' }}>Ongoing</option>
+                                                    <option value="completed" {{ $appt->appointment_status === 'completed' ? 'selected' : '' }}>Completed</option>
+                                                    <option value="cancelled" {{ $appt->appointment_status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                                                </select>
+                                            </form>
                                         </td>
                                         <td class="px-5 py-3.5 text-right">
                                             <button

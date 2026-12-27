@@ -15,45 +15,7 @@ class AppointmentController extends Controller
 {
     public function index()
     {
-        $dayOfWeek = \Carbon\Carbon::parse($data['appointment_date'])->dayOfWeek; // 0 = Sun, 6 = Sat
-        $start = $data['start_time'];
-        $end = $data['end_time'];
-
-        if ($start >= $end) {
-            return back()->withErrors(['end_time' => 'End time must be after start time.'])->withInput();
-        }
-
-        if ($dayOfWeek === 0) {
-            return back()->withErrors(['appointment_date' => 'The clinic is closed on Sundays.'])->withInput();
-        }
-
-        $inMorning = ($start >= '08:00' && $end <= '11:30');
-        $inAfternoon = ($start >= '13:00' && $end <= '16:30');
-
-        if ($dayOfWeek === 6 && !$inMorning) {
-            return back()->withErrors([
-                'start_time' => 'Saturday appointments are only available from 8:00 AM to 11:30 AM.',
-            ])->withInput();
-        }
-
-        if ($dayOfWeek >= 1 && $dayOfWeek <= 5 && !$inMorning && !$inAfternoon) {
-            return back()->withErrors([
-                'start_time' => 'Weekday appointments are only available from 8:00 AM – 11:30 AM or 1:00 PM – 4:30 PM.',
-            ])->withInput();
-        }
-
         $user = Auth::user();
-
-        $bookedToday = Appointment::where('doctor_id', $data['doctor_id'])
-            ->where('appointment_date', $data['appointment_date'])
-            ->where('appointment_status', '!=', 'cancelled')
-            ->count();
-
-        if ($bookedToday >= 20) {
-            return back()->withErrors([
-                'appointment_date' => 'This doctor has reached the maximum of 20 booked appointments for this date.',
-            ])->withInput();
-        }
 
         $appointments = $user->role === 'admin'
             ? Appointment::with(['user', 'doctor', 'availedServices.doctorService.service'])
