@@ -37,3 +37,4 @@ require __DIR__.'/member2.php';
 
 // Member 3: appointments, availed services, check-in and reminders
 require __DIR__.'/member3.php';
+Route::get('/login', fn () => redirect()->route('landing'));
