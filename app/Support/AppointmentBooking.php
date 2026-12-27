@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\DoctorLeave;
 use App\Models\DoctorService;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -50,7 +51,7 @@ class AppointmentBooking
         }
 
         if (in_array(strtolower($doctor->doctors_status ?? 'active'), ['inactive', 'on_leave'])
-            || in_array($date, $doctor->doctors_calendar['leave_dates'] ?? [])) {
+            || $this->isOnLeave($doctor, $date)) {
             return $this->result("$name is not available on this date.");
         }
 
@@ -99,6 +100,25 @@ class AppointmentBooking
         }
 
         return $this->result(null, $end, $chosen);
+    }
+
+    // Leave days that the doctor marked on their calendar. A half day can still be booked.
+    private function isOnLeave(Doctor $doctor, string $date): bool
+    {
+        // DoctorLeave comes from Member 1's branch. Before it, leave days were saved on the doctor.
+        if (! class_exists(DoctorLeave::class)) {
+            return in_array($date, $doctor->doctors_calendar['leave_dates'] ?? []);
+        }
+
+        // Leave days are saved under the doctor's user account, which has the same email.
+        $account = $doctor->email
+            ? User::where('email', $doctor->email)->where('role', 'doctor')->first()
+            : null;
+
+        return $account && DoctorLeave::where('doctor_id', (string) $account->id)
+            ->where('leave_date', $date)
+            ->where('status', 'leave')
+            ->exists();
     }
 
     // Creates an appointment, or updates the one given.
