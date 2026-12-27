@@ -15,7 +15,7 @@ class Appointment extends Model
     const DAILY_LIMIT = 200;
 
     // At most this many of them for the same doctor.
-    const DOCTOR_DAILY_LIMIT = 20;
+    const DOCTOR_DAILY_LIMIT = 40;
 
     // Approved walk-ins per day. They also count toward DAILY_LIMIT.
     const WALK_IN_DAILY_LIMIT = 200;
