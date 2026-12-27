@@ -49,11 +49,10 @@
                         class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
                     <span>My Services</span>
                 </button>
-                <button type="button" @click="activeTab = 'profile'"
-                        :class="activeTab === 'profile' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
-                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
+                <a href="{{ route('doctor.profile.index') }}"
+                   class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>Profile</span>
-                </button>
+                </a>
             </nav>
         </div>
 
@@ -267,6 +266,10 @@
                         </table>
                     </div>
                 </section>
+
+                <div x-show="activeTab === 'dashboard'" class="w-full">
+                    @include('partials.clinic-vmo')
+                </div>
             </div>
 
             <!-- Right Sidebar Column (Calendar & Services) -->
