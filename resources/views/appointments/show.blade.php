@@ -14,6 +14,9 @@
         'Time' => $appointment->time_label,
         'Reason for visit' => $appointment->reason_for_visit ?? 'Not given',
         'Remarks' => $appointment->remarks ?: 'None',
+        'Approved' => $appointment->isPending() || ! $appointment->approved_at
+            ? 'Not yet'
+            : $appointment->approved_at->format('M j, g:i A').' by '.trim($appointment->approvedBy?->first_name.' '.$appointment->approvedBy?->last_name),
         'Queue number' => $appointment->queue_number ?? 'Given at check-in',
         'Checked in' => $appointment->checked_in_at
             ? $appointment->checked_in_at->format('M j, g:i A').' by '.trim($appointment->checkedInBy?->first_name.' '.$appointment->checkedInBy?->last_name)
@@ -94,13 +97,16 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
+        @if ($isAdmin && $appointment->isPending())
+            @include('appointments._approve')
+        @endif
         @if ($isStaff && $appointment->canCheckIn())
             <form method="POST" action="{{ route('appointments.checkin', $appointment) }}">
                 @csrf
                 <button class="px-4 py-2 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold hover:bg-[#54152d]">Check in</button>
             </form>
         @endif
-        @if ($isStaff && $appointment->isOpen())
+        @if ($isStaff && $appointment->isEditable())
             <a href="{{ route('appointments.edit', $appointment) }}" class="{{ $button }}">Edit or reschedule</a>
         @endif
         @if ($isStaff && $appointment->checked_in_at)
@@ -113,8 +119,8 @@
             @if ($isStaff && $appointment->hasArrived())
                 <button name="appointment_status" value="completed" class="{{ $button }}">Mark completed</button>
             @endif
-            @if ($appointment->isOpen())
-                @if ($isStaff)
+            @if ($appointment->isEditable())
+                @if ($isStaff && $appointment->isOpen())
                     <button name="appointment_status" value="no_show" class="{{ $button }}">Mark no-show</button>
                 @endif
                 <button name="appointment_status" value="cancelled" onclick="return confirm('Cancel this appointment?')" class="{{ $button }}">Cancel appointment</button>

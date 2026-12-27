@@ -82,7 +82,7 @@
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-3 text-xs font-semibold whitespace-nowrap">
                                 <a href="{{ route('appointments.show', $appointment) }}" class="text-[#6b1d3a] dark:text-[#D98A9B] hover:underline">View</a>
-                                @if ($isStaff && $appointment->isOpen())
+                                @if ($isStaff && $appointment->isEditable())
                                     <a href="{{ route('appointments.edit', $appointment) }}" class="text-[#6b1d3a] dark:text-[#D98A9B] hover:underline">Edit</a>
                                 @endif
                                 @if (auth()->user()->role === 'admin')

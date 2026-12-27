@@ -11,6 +11,10 @@
             if (in_array(auth()->user()->role, ['admin', 'staff'])) {
                 $tabs += ['appointments.queue' => "Today's queue", 'reminders.index' => 'Reminders'];
             }
+            if (auth()->user()->role === 'admin') {
+                $pending = \App\Models\Appointment::where('appointment_status', 'pending')->count();
+                $tabs += ['appointments.approvals' => "Approvals ($pending)"];
+            }
             $tabs += ['appointments.create' => '+ New appointment'];
         @endphp
         @foreach ($tabs as $route => $label)

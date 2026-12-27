@@ -3,6 +3,7 @@
 // Member 3 (Buba): appointments, availed services, check-in queue and reminders.
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\AvailedServiceController;
 use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\ReminderController;
@@ -10,14 +11,17 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureClinicUser;
 use Illuminate\Support\Facades\Route;
 
-// 1. Admin only: deleting
+// 1. Admin only: approving, declining and deleting
 Route::middleware(['auth', EnsureAdmin::class])->group(function () {
+    Route::get('appointments/approvals', [ApprovalController::class, 'index'])->name('appointments.approvals');
+    Route::patch('appointments/{appointment}/approve', [ApprovalController::class, 'approve'])->name('appointments.approve');
+    Route::patch('appointments/{appointment}/decline', [ApprovalController::class, 'decline'])->name('appointments.decline');
     Route::delete('appointments/{appointment}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
     Route::delete('availed-services/{availedService}', [AvailedServiceController::class, 'destroy'])->name('availed-services.destroy');
 });
 
 // 2. Admin and Staff
-// Keep this group before the next one, so "appointments/queue" is not read as an appointment ID.
+// Keep groups 1 and 2 before group 3, so "appointments/queue" is not read as an appointment ID.
 Route::middleware(['auth', EnsureClinicUser::class])->group(function () {
     Route::get('appointments/queue', [CheckInController::class, 'index'])->name('appointments.queue');
     Route::post('appointments/{appointment}/check-in', [CheckInController::class, 'store'])->name('appointments.checkin');
