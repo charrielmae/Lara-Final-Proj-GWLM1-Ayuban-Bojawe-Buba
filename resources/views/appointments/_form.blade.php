@@ -53,6 +53,7 @@
         <label class="{{ $label }}">Start time
             <input type="time" name="start_time" id="start" required class="{{ $field }}"
                    value="{{ old('start_time', $appointment?->start_time) }}">
+            <span class="block mt-1 font-normal">No visits during lunch, {{ \App\Support\AppointmentBooking::lunchLabel() }}.</span>
             @error('start_time') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
 

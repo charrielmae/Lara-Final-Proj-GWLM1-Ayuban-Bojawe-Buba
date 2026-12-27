@@ -11,11 +11,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-// The booking rules: daily limit, doctor's schedule, double booking, end time,
+// The booking rules: daily limit, doctor's schedule, lunch break, double booking, end time,
 // saved prices and admin approval.
 // Used by the form (live check) and again by the server when saving.
 class AppointmentBooking
 {
+    // Nobody is seen during lunch. A visit may end at 12:00 or start at 13:00.
+    const LUNCH_START = '12:00';
+    const LUNCH_END = '13:00';
+
     // Doctors who can be booked.
     public static function bookableDoctors()
     {
@@ -74,7 +78,12 @@ class AppointmentBooking
         $endsAt = $startsAt->copy()->addMinutes($chosen->sum(fn ($schedule) => $schedule->service->duration_minutes ?: 30));
         $end = $endsAt->format('H:i');
 
-        // Times are saved as 24-hour "08:00" text, so they compare in the right order.
+        // Times are 24-hour "08:00" text, so they compare in the right order.
+        if ($start < self::LUNCH_END && $end > self::LUNCH_START) {
+            return $this->result('The clinic is on lunch break from '.self::lunchLabel()
+                .'. This visit would be from '.$startsAt->format('g:i A').' to '.$endsAt->format('g:i A').'.', $end);
+        }
+
         foreach ($chosen as $schedule) {
             $opens = substr($schedule->avail_start_time ?: '00:00', 0, 5);
             $closes = substr($schedule->avail_end_time ?: '23:59', 0, 5);
@@ -119,6 +128,12 @@ class AppointmentBooking
             ->where('leave_date', $date)
             ->where('status', 'leave')
             ->exists();
+    }
+
+    // 12:00 PM to 1:00 PM
+    public static function lunchLabel(): string
+    {
+        return Carbon::parse(self::LUNCH_START)->format('g:i A').' to '.Carbon::parse(self::LUNCH_END)->format('g:i A');
     }
 
     // Creates an appointment, or updates the one given.
