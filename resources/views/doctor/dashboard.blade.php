@@ -44,11 +44,10 @@
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Calendar</span>
                 </a>
-                <button type="button" @click="activeTab = 'services'"
-                        :class="activeTab === 'services' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
-                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
+                <a href="{{ route('doctor.services.index') }}"
+                   class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Services</span>
-                </button>
+                </a>
                 <a href="{{ route('doctor.profile.index') }}"
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>Profile</span>

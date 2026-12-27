@@ -5,6 +5,7 @@ use App\Http\Controllers\DoctorCalendarController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\DoctorDashboardController;
 use App\Http\Controllers\DoctorProfileController;
+use App\Http\Controllers\DoctorServicePanelController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/profile/info', [DoctorProfileController::class, 'updateInfo'])->name('profile.info');
         Route::put('/profile/bio', [DoctorProfileController::class, 'updateBio'])->name('profile.bio');
         Route::put('/profile/security', [DoctorProfileController::class, 'updateSecurity'])->name('profile.security');
+        Route::get('/services', [DoctorServicePanelController::class, 'index'])->name('services.index');
+        Route::put('/services/{doctorService}', [DoctorServicePanelController::class, 'update'])->name('services.update');
         Route::patch('/status', [DoctorDashboardController::class, 'updateStatus'])->name('status.update');
         Route::patch('/appointments/{appointment}/status', [DoctorDashboardController::class, 'updateAppointmentStatus'])->name('appointments.status');
         Route::patch('/appointments/{appointment}/remarks', [DoctorDashboardController::class, 'updateRemarks'])->name('appointments.remarks');

@@ -87,10 +87,14 @@
             @error('reason_for_visit') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
 
-        <label class="{{ $label }} sm:col-span-2">Remarks (optional)
-            <textarea name="remarks" rows="2" maxlength="1000" class="{{ $field }}">{{ old('remarks', $appointment?->remarks) }}</textarea>
+        <div class="sm:col-span-2 grid w-full gap-2">
+            <label class="{{ $label }}">Remarks (optional)</label>
+            <textarea name="remarks" rows="3" maxlength="1000" placeholder="Type your message here." class="{{ $field }}">{{ old('remarks', $appointment?->remarks) }}</textarea>
             @error('remarks') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
-        </label>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#6b1d3a] hover:bg-[#54152d] text-white text-sm font-semibold transition">
+                Book appointment
+            </button>
+        </div>
     </div>
 
     <div class="space-y-6 lg:sticky lg:top-8">
