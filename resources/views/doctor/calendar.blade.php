@@ -95,7 +95,7 @@
 
 <div class="flex min-h-screen">
     <!-- Left Sidebar -->
-    <aside class="w-64 bg-white dark:bg-[#4A3A40] border-r border-[#eadfe3] dark:border-[#A83D5A]/40 flex flex-col justify-between p-4 shrink-0">
+    <aside class="w-64 sticky top-0 h-screen bg-white dark:bg-[#4A3A40] border-r border-[#eadfe3] dark:border-[#A83D5A]/40 flex flex-col justify-between p-4 shrink-0">
         <div>
             <div class="flex items-center gap-3 px-2 mb-8">
                 <div class="w-11 h-9 rounded-lg bg-[#6b1d3a] text-white flex items-center justify-center font-bold text-xs tracking-tight">

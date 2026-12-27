@@ -26,7 +26,24 @@
     <!-- Book Appointment Form -->
     <div class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-6 transition-shadow duration-200 hover:shadow-[0_10px_25px_-5px_rgba(0,0,0,0.45)]">
         <h2 class="text-base font-bold mb-4">Book an Appointment</h2>
-        <form method="POST" action="{{ route('appointments.store') }}" class="grid md:grid-cols-3 gap-4">
+        <form method="POST" action="{{ route('appointments.store') }}"
+              x-data="{
+                  date: '{{ old('appointment_date') }}',
+                  start: '{{ old('start_time') }}',
+                  end: '{{ old('end_time') }}',
+                  get day() { return this.date ? new Date(this.date + 'T00:00:00').getDay() : null; },
+                  get timeError() {
+                      if (this.day === 0) return 'Clinic is closed on Sundays.';
+                      if (!this.start || !this.end) return '';
+                      if (this.start >= this.end) return 'End time must be after start time.';
+                      const morning = this.start >= '08:00' && this.end <= '11:30';
+                      const afternoon = this.start >= '13:00' && this.end <= '16:30';
+                      if (this.day === 6 && !morning) return 'Saturday hours: 8:00 AM – 11:30 AM only.';
+                      if (this.day >= 1 && this.day <= 5 && !morning && !afternoon) return 'Weekday hours: 8:00 AM – 11:30 AM or 1:00 PM – 4:30 PM.';
+                      return '';
+                  }
+              }"
+              class="grid md:grid-cols-3 gap-4">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-[#735c65] mb-1">Doctor</label>
@@ -42,19 +59,19 @@
 
             <div>
                 <label class="block text-xs font-semibold text-[#735c65] mb-1">Date</label>
-                <input type="date" name="appointment_date" required
+                <input type="date" name="appointment_date" x-model="date" required
                        class="w-full px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
             </div>
 
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-xs font-semibold text-[#735c65] mb-1">Start Time</label>
-                    <input type="time" name="start_time" required
+                    <input type="time" name="start_time" x-model="start" min="08:00" :max="day === 6 ? '11:30' : '16:30'" required
                            class="w-full px-3 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[#735c65] mb-1">End Time</label>
-                    <input type="time" name="end_time" required
+                    <input type="time" name="end_time" x-model="end" min="08:00" :max="day === 6 ? '11:30' : '16:30'" required
                            class="w-full px-3 py-2.5 rounded-xl border border-[#eadfe3] text-sm">
                 </div>
             </div>
@@ -69,8 +86,10 @@
                 <p class="text-[11px] text-[#735c65] dark:text-[#D98A9B] mb-2">
                     Booking Hours — Weekdays: 8:00 AM – 11:30 AM &amp; 1:00 PM – 4:30 PM | Saturday: 8:00 AM – 11:30 AM (Closed Sundays &amp; 12:00 PM – 1:00 PM)
                 </p>
-                <button type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold hover:bg-[#54152d] transition">
+                <p x-show="timeError" x-text="timeError" class="text-xs font-semibold text-red-600 mb-2"></p>
+                <button type="submit" :disabled="Boolean(timeError)"
+                        :class="timeError ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#54152d]'"
+                        class="px-5 py-2.5 rounded-xl bg-[#6b1d3a] text-white text-sm font-semibold transition">
                     Book Appointment
                 </button>
             </div>

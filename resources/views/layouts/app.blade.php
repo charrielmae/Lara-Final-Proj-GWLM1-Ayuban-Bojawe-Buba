@@ -14,7 +14,7 @@
 <body class="bg-[#F9E7B7] dark:bg-[#240A12] text-[#1f1318] dark:text-white flex min-h-screen antialiased transition-colors">
 
     <!-- Shared Sidebar Navigation (Used Across All Interfaces) -->
-    <aside class="w-64 bg-white dark:bg-[#4A3A40] border-r border-[#eadfe3] dark:border-[#A83D5A]/40 flex flex-col justify-between p-5 shrink-0 transition-colors">
+    <aside class="w-64 sticky top-0 h-screen bg-white dark:bg-[#4A3A40] border-r border-[#eadfe3] dark:border-[#A83D5A]/40 flex flex-col justify-between p-5 shrink-0 transition-colors">
         <div>
             <!-- Clinic Brand Header -->
             <div class="pb-5 mb-5 border-b border-[#eadfe3] dark:border-[#A83D5A]/40">
