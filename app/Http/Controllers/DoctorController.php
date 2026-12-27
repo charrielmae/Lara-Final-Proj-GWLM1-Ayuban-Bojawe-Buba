@@ -43,7 +43,7 @@ class DoctorController extends Controller
 
     private function doctorIdsOn(string $day): array
     {
-        return DoctorService::where('day_of_week', $day)->pluck('doctor_id')->unique()->values()->all();
+        return DoctorService::where('day_of_week', $day)->where('scope', '!=', 'removed')->pluck('doctor_id')->unique()->values()->all();
     }
 
     public function create()
