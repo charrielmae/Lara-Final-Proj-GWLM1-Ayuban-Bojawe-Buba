@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
     // Staff (Frontdesk & Cashier)
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::patch('/staff/appointments/{id}/queue', [StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
+    Route::patch('/staff/appointments/{id}/approve', [StaffController::class, 'approveAppointment'])->name('staff.appointments.approve');
     Route::patch('/staff/appointments/{id}/cancel', [StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
 
     // Doctor Dashboard & Calendar
@@ -49,6 +50,9 @@ Route::middleware('auth')->group(function () {
 
 // Member 2: patients, doctors, services, schedules
 require __DIR__.'/member2.php';
+Route::middleware('auth')->get('/doctors', [DoctorController::class, 'index'])->name('doctors.index');
+Route::middleware('auth')->get('/doctors/{doctor}', [DoctorController::class, 'show'])->name('doctors.show');
+Route::middleware('auth')->get('/services', [\App\Http\Controllers\ServiceController::class, 'index'])->name('services.index');
 
 // Member 3: appointments, availed services, check-in and reminders
 require __DIR__.'/member3.php';

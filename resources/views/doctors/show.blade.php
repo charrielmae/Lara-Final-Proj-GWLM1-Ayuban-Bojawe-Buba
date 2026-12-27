@@ -7,7 +7,7 @@
 @include('partials.member2')
 <div class="rounded-2xl border border-[#eadfe3] bg-white dark:text-[#1f1318] mb-5 p-5 text-sm">
     <p class="font-bold">{{ $doctor->specialization }} ({{ ucfirst($doctor->doctors_status) }})</p>
-    <p class="text-[#735c65]">Fee: &#8369;{{ number_format($doctor->consultation_fee, 2) }} | {{ $doctor->phone_num ?: 'No phone' }} | {{ $doctor->email ?: 'No email' }}</p>
+    <p class="text-[#735c65]">{{ $doctor->phone_num ?: 'No phone' }} | {{ $doctor->email ?: 'No email' }}</p>
 </div>
 
 <h2 class="font-extrabold">Services and duty days</h2>

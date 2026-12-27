@@ -189,30 +189,31 @@
                     </div>
                 </div>
 
-                <!-- Appointments & Queue Table -->
+                <!-- Booked Appointments Card (with Date) -->
                 <section id="appointments" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
-                        <h3 class="text-base font-bold text-slate-900">Today's Queue & Booked Appointments</h3>
-                        <span class="text-xs font-medium text-slate-500">All ({{ $stats['total'] }})</span>
+                    <div class="p-5 border-b border-slate-200 dark:border-[#A83D5A]/40 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-[#A83D5A]">Booked Appointments</h3>
+                        <span class="text-xs font-medium text-slate-500 dark:text-[#D98A9B]">All ({{ $bookedAppointments->count() }})</span>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                            <thead class="bg-slate-50 dark:bg-[#240A12] text-slate-500 dark:text-[#D98A9B] text-xs uppercase border-b border-slate-200 dark:border-[#A83D5A]/40">
                                 <tr>
                                     <th class="px-5 py-3">Queue #</th>
                                     <th class="px-4 py-3">Priority</th>
                                     <th class="px-4 py-3">Patient Name</th>
+                                    <th class="px-4 py-3">Date</th>
                                     <th class="px-4 py-3">Time Slot</th>
                                     <th class="px-4 py-3">Availed Services</th>
                                     <th class="px-4 py-3">Status</th>
                                     <th class="px-5 py-3 text-right">Remarks</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                @forelse($appointments as $appt)
-                                    <tr class="hover:bg-slate-50 transition">
-                                        <td class="px-5 py-3.5 font-bold text-slate-700">
+                            <tbody class="divide-y divide-slate-100 dark:divide-[#A83D5A]/20">
+                                @forelse($bookedAppointments as $appt)
+                                    <tr class="hover:bg-slate-50 dark:hover:bg-[#240A12]/40 transition">
+                                        <td class="px-5 py-3.5 font-bold text-slate-700 dark:text-white">
                                             #{{ str_pad($appt->queue_number, 2, '0', STR_PAD_LEFT) }}
                                         </td>
                                         <td class="px-4 py-3.5">
@@ -224,13 +225,16 @@
                                                 <span class="text-xs text-slate-400">Normal</span>
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3.5 font-medium text-slate-900">
+                                        <td class="px-4 py-3.5 font-medium text-slate-900 dark:text-white">
                                             {{ $appt->patient->first_name }} {{ $appt->patient->last_name }}
                                         </td>
-                                        <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                                        <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-200 whitespace-nowrap">
+                                            {{ \Carbon\Carbon::parse($appt->appointment_date)->format('M d, Y') }}
+                                        </td>
+                                        <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-200 whitespace-nowrap">
                                             {{ \Carbon\Carbon::parse($appt->start_time)->format('h:i A') }} - {{ \Carbon\Carbon::parse($appt->end_time)->format('h:i A') }}
                                         </td>
-                                        <td class="px-4 py-3.5 text-slate-600">
+                                        <td class="px-4 py-3.5 text-slate-600 dark:text-slate-200">
                                             {{ $appt->availedServices->map(fn($as) => $as->doctorService->service->service_name ?? '')->filter()->implode(', ') ?: '—' }}
                                         </td>
                                         <td class="px-4 py-3.5">
@@ -256,8 +260,81 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="px-5 py-8 text-center text-slate-400">
-                                            No appointments booked for today.
+                                        <td colspan="8" class="px-5 py-8 text-center text-slate-400">
+                                            No booked appointments yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Walk-in Appointments Card -->
+                <section class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 dark:border-[#A83D5A]/40 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-[#A83D5A]">Walk-in Appointments (Queue)</h3>
+                        <span class="text-xs font-medium text-slate-500 dark:text-[#D98A9B]">All ({{ $walkInAppointments->count() }})</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 dark:bg-[#240A12] text-slate-500 dark:text-[#D98A9B] text-xs uppercase border-b border-slate-200 dark:border-[#A83D5A]/40">
+                                <tr>
+                                    <th class="px-5 py-3">Queue #</th>
+                                    <th class="px-4 py-3">Priority</th>
+                                    <th class="px-4 py-3">Patient Name</th>
+                                    <th class="px-4 py-3">Time</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right">Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-[#A83D5A]/20">
+                                @forelse($walkInAppointments as $appt)
+                                    <tr class="hover:bg-slate-50 dark:hover:bg-[#240A12]/40 transition">
+                                        <td class="px-5 py-3.5 font-bold text-slate-700 dark:text-white">
+                                            #{{ str_pad($appt->queue_number, 2, '0', STR_PAD_LEFT) }}
+                                        </td>
+                                        <td class="px-4 py-3.5">
+                                            @if($appt->priority_number)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                                                    ★ Priority #{{ $appt->priority_number }}
+                                                </span>
+                                            @else
+                                                <span class="text-xs text-slate-400">Normal</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3.5 font-medium text-slate-900 dark:text-white">
+                                            {{ $appt->patient->first_name }} {{ $appt->patient->last_name }}
+                                        </td>
+                                        <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-200 whitespace-nowrap">
+                                            {{ \Carbon\Carbon::parse($appt->start_time)->format('h:i A') }}
+                                        </td>
+                                        <td class="px-4 py-3.5">
+                                            <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
+                                                @csrf
+                                                @method('PATCH')
+                                                <select name="appointment_status" onchange="this.form.submit()"
+                                                        class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#240A12] text-[#1f1318] dark:text-white cursor-pointer">
+                                                    <option value="waiting" {{ $appt->appointment_status === 'waiting' ? 'selected' : '' }}>Waiting</option>
+                                                    <option value="ongoing" {{ in_array($appt->appointment_status, ['ongoing', 'in_consultation']) ? 'selected' : '' }}>Ongoing</option>
+                                                    <option value="completed" {{ $appt->appointment_status === 'completed' ? 'selected' : '' }}>Completed</option>
+                                                    <option value="cancelled" {{ $appt->appointment_status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                                                </select>
+                                            </form>
+                                        </td>
+                                        <td class="px-5 py-3.5 text-right">
+                                            <button
+                                                @click="remarksModal = true; activeAppointment = @js($appt->id); activeRemarks = @js($appt->remarks ?? '')"
+                                                class="px-3 py-1 rounded-md bg-[#6b1d3a] hover:bg-[#54152d] text-white text-xs font-medium">
+                                                Remarks
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="px-5 py-8 text-center text-slate-400">
+                                            No walk-in appointments in queue.
                                         </td>
                                     </tr>
                                 @endforelse

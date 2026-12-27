@@ -52,10 +52,6 @@
             <h2 class="font-bold mb-4">Services and fees</h2>
             <table class="w-full text-sm">
                 <tbody class="divide-y divide-[#eadfe3] dark:divide-[#A83D5A]/40">
-                    <tr>
-                        <td class="py-2.5">Consultation fee</td>
-                        <td class="py-2.5 text-right">₱{{ number_format((float) $appointment->consultation_fee_at_booking, 2) }}</td>
-                    </tr>
                     @foreach ($appointment->availedServices as $availed)
                         <tr>
                             <td class="py-2.5">

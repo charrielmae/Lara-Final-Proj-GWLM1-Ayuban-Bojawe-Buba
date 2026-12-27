@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Doctors & Schedules')
+@section('title', 'Doctors Services and Schedule')
 
 @section('content')
 <h1 class="mb-5 text-2xl font-extrabold">{{ $__env->yieldContent('title') }}</h1>
@@ -30,7 +30,7 @@
     <table class="w-full text-left text-sm">
         <thead class="border-b border-[#eadfe3] bg-[#faf6f8] text-xs uppercase text-[#735c65]">
             <tr>
-                @foreach (['Doctor', 'Specialization', 'Available days', 'Hours', 'Fee', 'Status', 'Actions'] as $heading)
+                @foreach (['Doctor', 'Specialization', 'Available days', 'Hours', 'Status', 'Actions'] as $heading)
                     <th class="p-3">{{ $heading }}</th>
                 @endforeach
             </tr>
@@ -53,7 +53,6 @@
                     <td class="whitespace-nowrap p-3">
                         {{ $start ? \Carbon\Carbon::parse($start)->format('g:i A') . ' - ' . \Carbon\Carbon::parse($end)->format('g:i A') : 'Not set' }}
                     </td>
-                    <td class="p-3">&#8369;{{ number_format($doctor->consultation_fee, 2) }}</td>
                     <td class="p-3">
                         @if (auth()->user()->role === 'admin')
                             <form method="POST" action="{{ route('doctors.toggle', $doctor) }}">
