@@ -30,11 +30,17 @@ class DoctorDashboardController extends Controller
             ])
             ->values();
 
+        $approvedCount = $appointments
+            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
+            ->count();
+        $slotsLeft = max(0, 20 - $approvedCount);
+
         $stats = [
             'total' => $appointments->count(),
             'completed' => $appointments->where('appointment_status', 'completed')->count(),
             'waiting' => $appointments->whereIn('appointment_status', ['waiting', 'priority_waiting'])->count(),
             'scheduled' => $appointments->where('appointment_status', 'scheduled')->count(),
+            'slots_left' => $slotsLeft,
         ];
 
         $nextInLine = $appointments

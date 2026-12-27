@@ -33,7 +33,9 @@
                 <select name="doctor_id" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#eadfe3] text-sm bg-white">
                     <option value="">Select a doctor</option>
                     @foreach ($doctors as $doctor)
-                        <option value="{{ $doctor->id }}">Dr. {{ $doctor->first_name }} {{ $doctor->last_name }} ({{ $doctor->specialization }})</option>
+                        <option value="{{ $doctor->id }}">
+                            Dr. {{ $doctor->first_name }} {{ $doctor->last_name }} ({{ $doctor->specialization }}) — {{ $doctorSlots[(string) $doctor->id] ?? 20 }}/20 slots left today
+                        </option>
                     @endforeach
                 </select>
             </div>

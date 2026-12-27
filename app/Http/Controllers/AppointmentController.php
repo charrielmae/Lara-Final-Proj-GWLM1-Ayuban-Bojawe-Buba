@@ -17,6 +17,17 @@ class AppointmentController extends Controller
     {
         $user = Auth::user();
 
+        $bookedToday = Appointment::where('doctor_id', $data['doctor_id'])
+            ->where('appointment_date', $data['appointment_date'])
+            ->where('appointment_status', '!=', 'cancelled')
+            ->count();
+
+        if ($bookedToday >= 20) {
+            return back()->withErrors([
+                'appointment_date' => 'This doctor has reached the maximum of 20 booked appointments for this date.',
+            ])->withInput();
+        }
+
         $appointments = $user->role === 'admin'
             ? Appointment::with(['user', 'doctor', 'availedServices.doctorService.service'])
                 ->orderBy('appointment_date', 'desc')
@@ -30,7 +41,17 @@ class AppointmentController extends Controller
         $services = Service::where('service_status', 'active')->orderBy('service_name')->get();
         $doctorServices = DoctorService::with(['doctor', 'service'])->get();
 
-        return view('appointments.index', compact('appointments', 'doctors', 'services', 'doctorServices'));
+        $today = now()->toDateString();
+        $doctorSlots = [];
+        foreach ($doctors as $doc) {
+            $approved = Appointment::where('doctor_id', (string) $doc->id)
+                ->where('appointment_date', $today)
+                ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
+                ->count();
+            $doctorSlots[(string) $doc->id] = max(0, 20 - $approved);
+        }
+
+        return view('appointments.index', compact('appointments', 'doctors', 'services', 'doctorServices', 'doctorSlots'));
     }
 
     public function store(Request $request)
@@ -48,6 +69,17 @@ class AppointmentController extends Controller
         ]);
 
         $user = Auth::user();
+
+        $bookedToday = Appointment::where('doctor_id', $data['doctor_id'])
+            ->where('appointment_date', $data['appointment_date'])
+            ->where('appointment_status', '!=', 'cancelled')
+            ->count();
+
+        if ($bookedToday >= 20) {
+            return back()->withErrors([
+                'appointment_date' => 'This doctor has reached the maximum of 20 booked appointments for this date.',
+            ])->withInput();
+        }
 
         $nextQueue = Appointment::where('appointment_date', $data['appointment_date'])
             ->where('doctor_id', $data['doctor_id'])
@@ -87,6 +119,17 @@ class AppointmentController extends Controller
 
         $appointment = Appointment::findOrFail($id);
         $user = Auth::user();
+
+        $bookedToday = Appointment::where('doctor_id', $data['doctor_id'])
+            ->where('appointment_date', $data['appointment_date'])
+            ->where('appointment_status', '!=', 'cancelled')
+            ->count();
+
+        if ($bookedToday >= 20) {
+            return back()->withErrors([
+                'appointment_date' => 'This doctor has reached the maximum of 20 booked appointments for this date.',
+            ])->withInput();
+        }
 
         if (!Hash::check($request->password, $user->getAuthPassword())) {
             return redirect()->route('appointments.index')

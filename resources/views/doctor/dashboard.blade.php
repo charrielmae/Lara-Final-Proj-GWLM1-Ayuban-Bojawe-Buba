@@ -183,7 +183,7 @@
                             </p>
                         </div>
                         <p class="text-xs text-[#6b1d3a] dark:text-[#D98A9B] font-medium mt-4 pt-3 border-t border-slate-100 dark:border-[#A83D5A]/40">
-                            Assigned under your account
+                            {{ $stats['slots_left'] }} / 20 slots left today
                         </p>
                     </div>
                 </div>
