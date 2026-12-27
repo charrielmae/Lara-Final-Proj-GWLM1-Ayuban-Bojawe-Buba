@@ -11,7 +11,7 @@ class ReminderController extends Controller
     public function index()
     {
         return view('reminders.index', [
-            'appointments' => $this->tomorrow()->with(['user', 'patient', 'doctor'])->orderBy('start_time')->get(),
+            'appointments' => $this->tomorrow()->with(['patient', 'doctor'])->orderBy('start_time')->get(),
         ]);
     }
 

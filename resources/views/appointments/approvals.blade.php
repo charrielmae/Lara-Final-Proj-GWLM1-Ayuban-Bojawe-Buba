@@ -23,7 +23,7 @@
                         <div class="flex-1 min-w-[16rem] text-sm">
                             <a href="{{ route('appointments.show', $appointment) }}" class="font-semibold hover:underline">{{ $appointment->patient_name }}</a>
                             <span class="text-xs text-[#735c65] dark:text-[#eadfe3]">
-                                {{ $appointment->appointment_code }}{{ $appointment->patient_id ? '' : ', online booking' }}{{ $appointment->approved_at ? ', new schedule' : '' }}
+                                {{ $appointment->appointment_code }}{{ $appointment->isOnlineBooking() ? ', online booking' : '' }}{{ $appointment->approved_at ? ', new schedule' : '' }}
                             </span>
                             <p>{{ $appointment->doctor_name }}, {{ $appointment->time_label }}</p>
                             <p class="text-[#735c65] dark:text-[#eadfe3]">{{ $appointment->reason_for_visit ?? 'No reason given' }}</p>

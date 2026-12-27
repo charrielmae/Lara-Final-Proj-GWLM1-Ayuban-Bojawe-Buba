@@ -1,5 +1,5 @@
 {{-- Pop-up with the queue number, shown once right after check-in --}}
-@if (session('checked_in_id') && $checked = \App\Models\Appointment::with(['user', 'patient', 'doctor', 'checkedInBy'])->find(session('checked_in_id')))
+@if (session('checked_in_id') && $checked = \App\Models\Appointment::with(['patient', 'doctor', 'checkedInBy'])->find(session('checked_in_id')))
     <div x-data="{ open: true }" x-show="open" @keydown.escape.window="open = false"
          role="dialog" aria-modal="true" aria-labelledby="queue-title"
          class="fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">

@@ -32,7 +32,6 @@ class Appointment extends Model
 
     protected $fillable = [
         'appointment_code',
-        'patient_id',
         'user_id',
         'doctor_id',
         'created_by',
@@ -73,20 +72,14 @@ class Appointment extends Model
         static::deleting(fn (Appointment $appointment) => $appointment->availedServices()->delete());
     }
 
-    // Staff bookings point to a patient record. Online bookings have no patient
-    // record yet, so the customer's account name is used instead.
+    // The patient is a customer account (users collection, role "customer").
+    // withDefault() gives an empty account when it was deleted, so pages still open.
     public function patient()
     {
-        return $this->belongsTo(Patient::class, 'patient_id', '_id')
-            ->withDefault(function (Patient $patient, Appointment $appointment) {
-                if (! $appointment->patient_id) {
-                    $patient->first_name = $appointment->user?->first_name;
-                    $patient->last_name = $appointment->user?->last_name;
-                }
-            });
+        return $this->belongsTo(User::class, 'user_id', '_id')->withDefault();
     }
 
-    // The customer account that booked online (empty for staff bookings).
+    // The same account. The staff desk page reads it by this name.
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id', '_id');
@@ -119,6 +112,12 @@ class Appointment extends Model
             ->whereNotIn('appointment_status', self::NOT_APPROVED)
             ->when($ignoreId, fn ($query) => $query->where('_id', '!=', $ignoreId))
             ->count();
+    }
+
+    // Booked by the customer, not by staff for them.
+    public function isOnlineBooking(): bool
+    {
+        return $this->user_id && $this->created_by === $this->user_id;
     }
 
     public function isPending(): bool

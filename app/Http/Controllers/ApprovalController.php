@@ -12,7 +12,7 @@ class ApprovalController extends Controller
     // Pending bookings, grouped by date, with how full each date is.
     public function index()
     {
-        $days = Appointment::with(['user', 'patient', 'doctor'])
+        $days = Appointment::with(['patient', 'doctor'])
             ->where('appointment_status', 'pending')
             ->orderBy('appointment_date')
             ->orderBy('start_time')

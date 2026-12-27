@@ -126,7 +126,6 @@ class AppointmentBooking
             $appointment ??= new Appointment([
                 'appointment_code' => $this->nextCode($data['appointment_date']),
                 'created_by' => (string) $user->id,
-                'user_id' => $data['user_id'] ?? null,
             ]);
 
             $moved = $isNew
@@ -150,7 +149,7 @@ class AppointmentBooking
             }
 
             $appointment->fill([
-                'patient_id' => $data['patient_id'] ?? null,
+                'user_id' => $data['user_id'], // the patient's customer account
                 'doctor_id' => (string) $doctor->id,
                 'appointment_date' => $data['appointment_date'],
                 'start_time' => $data['start_time'],

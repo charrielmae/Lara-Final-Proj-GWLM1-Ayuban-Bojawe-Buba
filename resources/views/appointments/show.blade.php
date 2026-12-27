@@ -8,7 +8,7 @@
     $button = 'px-4 py-2 rounded-xl border border-[#6b1d3a] dark:border-[#D98A9B] text-[#6b1d3a] dark:text-[#D98A9B] text-sm font-semibold';
     $isAdmin = auth()->user()->role === 'admin';
     $details = [
-        'Patient' => $appointment->patient_name.($appointment->patient->patient_code ? " ({$appointment->patient->patient_code})" : ''),
+        'Patient' => $appointment->patient_name.($appointment->patient->email ? " ({$appointment->patient->email})" : ''),
         'Doctor' => $appointment->doctor_name,
         'Date' => $appointment->date_label,
         'Time' => $appointment->time_label,

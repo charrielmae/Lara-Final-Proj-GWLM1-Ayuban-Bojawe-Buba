@@ -20,7 +20,7 @@ return new class extends Migration
         Schema::table('appointments', function (Blueprint $collection) {
             // Sparse: older bookings without a code are left out of the unique check.
             $collection->sparse_and_unique('appointment_code');
-            $collection->index('patient_id');
+            $collection->index('user_id');
             $collection->index(['doctor_id', 'appointment_date']);
             $collection->index(['appointment_date', 'queue_number']);
         });

@@ -36,7 +36,7 @@
                             <a href="{{ route('appointments.show', $appointment) }}" class="font-semibold hover:underline">{{ $appointment->patient_name }}</a>
                             <span class="block text-xs text-[#735c65] dark:text-[#eadfe3]">{{ $appointment->appointment_code }}</span>
                         </td>
-                        <td class="px-5 py-3 whitespace-nowrap">{{ $appointment->patient->contact_number ?? $appointment->user?->phone_number ?? 'None' }}</td>
+                        <td class="px-5 py-3 whitespace-nowrap">{{ $appointment->patient->phone_number ?: 'None' }}</td>
                         <td class="px-5 py-3">{{ $appointment->doctor_name }}<span class="block text-xs text-[#735c65] dark:text-[#eadfe3]">{{ $appointment->time_label }}</span></td>
                         <td class="px-5 py-3">{{ $sent ? 'Sent '.$appointment->reminder_sent_at?->format('M j, g:i A') : 'Not sent' }}</td>
                         <td class="px-5 py-3 text-right">

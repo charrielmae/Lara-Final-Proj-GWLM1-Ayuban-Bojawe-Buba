@@ -15,18 +15,19 @@
     <div class="{{ $card }} lg:col-span-2 grid sm:grid-cols-2 gap-4">
         @if ($isStaff)
             <label class="{{ $label }} sm:col-span-2">Patient
-                <select name="patient_id" required class="{{ $field }}">
-                    <option value="">Select a patient</option>
-                    @foreach ($patients as $patient)
-                        <option value="{{ $patient->id }}" @selected(old('patient_id', $appointment?->patient_id) === (string) $patient->id)>
-                            {{ $patient->last_name }}, {{ $patient->first_name }} ({{ $patient->patient_code }})
+                <select name="user_id" required class="{{ $field }}">
+                    <option value="">{{ $customers->isEmpty() ? 'No customer accounts yet' : 'Select a patient' }}</option>
+                    @foreach ($customers as $customer)
+                        <option value="{{ $customer->id }}" @selected(old('user_id', $appointment?->user_id) === (string) $customer->id)>
+                            {{ $customer->last_name }}, {{ $customer->first_name }} ({{ $customer->email }})
                         </option>
                     @endforeach
                 </select>
-                @if ($appointment && ! $appointment->patient_id)
-                    <span class="font-normal">Booked online by {{ $appointment->patient_name }}. Choose their patient record.</span>
+                @if ($customers->isEmpty())
+                    <span class="block mt-1 text-red-700 dark:text-red-300">There are no customer accounts yet, so nobody can be booked.</span>
                 @endif
-                @error('patient_id') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
+                <span class="block mt-1 font-normal">Walk-in or not in the list? Ask them to create an account at {{ route('portal.customer') }}, then reload this page.</span>
+                @error('user_id') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
             </label>
         @endif
 

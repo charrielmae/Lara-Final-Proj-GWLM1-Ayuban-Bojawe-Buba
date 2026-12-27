@@ -11,7 +11,7 @@ class CheckInController extends Controller
     // Today's queue: who is waiting, and who has not arrived yet.
     public function index()
     {
-        $today = Appointment::with(['user', 'patient', 'doctor'])
+        $today = Appointment::with(['patient', 'doctor'])
             ->where('appointment_date', today()->toDateString())
             ->get();
 

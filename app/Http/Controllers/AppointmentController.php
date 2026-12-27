@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\Doctor;
-use App\Models\Patient;
+use App\Models\User;
 use App\Support\AppointmentBooking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,7 +24,7 @@ class AppointmentController extends Controller
             'date_to' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        $query = Appointment::with(['user', 'patient', 'doctor', 'availedServices']);
+        $query = Appointment::with(['patient', 'doctor', 'availedServices']);
 
         if (! $this->isStaff()) {
             $query->where('user_id', (string) Auth::id());
@@ -35,7 +35,7 @@ class AppointmentController extends Controller
                 $query->where('appointment_code', 'like', "%$search%");
 
                 if ($this->isStaff()) {
-                    $query->orWhereIn('patient_id', $this->patientIdsMatching($search));
+                    $query->orWhereIn('user_id', $this->customerIdsMatching($search));
                 }
             });
         }
@@ -80,7 +80,7 @@ class AppointmentController extends Controller
     public function show(Appointment $appointment)
     {
         $this->canSee($appointment);
-        $appointment->load(['user', 'patient', 'doctor', 'approvedBy', 'checkedInBy', 'availedServices.doctorService.service']);
+        $appointment->load(['patient', 'doctor', 'approvedBy', 'checkedInBy', 'availedServices.doctorService.service']);
 
         // Services that can still be added while the patient is at the clinic.
         $addable = collect();
@@ -195,7 +195,8 @@ class AppointmentController extends Controller
         $sameDate = $appointment && $request->input('appointment_date') === $appointment->appointment_date;
 
         $data = $request->validate([
-            'patient_id' => $this->isStaff() ? ['bail', 'required', 'string', $this->mustExist(Patient::class)] : ['exclude'],
+            // Staff choose the customer. Customers always book for themselves.
+            'user_id' => $this->isStaff() ? ['bail', 'required', 'string', $this->mustBeCustomer()] : ['exclude'],
             'doctor_id' => ['bail', 'required', 'string', $this->mustExist(Doctor::class)],
             'appointment_date' => ['bail', 'required', 'date_format:Y-m-d', ...($sameDate ? [] : ['after_or_equal:today'])],
             'start_time' => ['required', 'date_format:H:i'],
@@ -209,7 +210,7 @@ class AppointmentController extends Controller
             'service_ids.required' => 'Choose at least one service.',
             'appointment_date.after_or_equal' => 'The appointment date cannot be in the past.',
         ], [
-            'patient_id' => 'patient',
+            'user_id' => 'patient',
             'doctor_id' => 'doctor',
             'quantities.*' => 'quantity',
         ]);
@@ -227,6 +228,15 @@ class AppointmentController extends Controller
     {
         return function (string $attribute, mixed $value, \Closure $fail) use ($model) {
             if (! $model::find($value)) {
+                $fail('The selected :attribute was not found.');
+            }
+        };
+    }
+
+    private function mustBeCustomer(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            if (User::find($value)?->role !== 'customer') {
                 $fail('The selected :attribute was not found.');
             }
         };
@@ -259,7 +269,7 @@ class AppointmentController extends Controller
         return [
             'appointment' => $appointment,
             'isStaff' => $this->isStaff(),
-            'patients' => $this->isStaff() ? Patient::orderBy('last_name')->orderBy('first_name')->get() : collect(),
+            'customers' => $this->isStaff() ? User::where('role', 'customer')->orderBy('last_name')->orderBy('first_name')->get() : collect(),
             'doctors' => $doctors,
             'catalog' => $catalog,
             'dailyLimit' => Appointment::DAILY_LIMIT,
@@ -273,18 +283,18 @@ class AppointmentController extends Controller
         ];
     }
 
-    private function patientIdsMatching(string $search): array
+    private function customerIdsMatching(string $search): array
     {
         // Every word must match, so "Paolo Navarro" and "Navarro" both work.
-        $query = Patient::query();
+        $query = User::where('role', 'customer');
         foreach (preg_split('/\s+/', $search) as $word) {
             $query->where(fn ($query) => $query
                 ->where('first_name', 'like', "%$word%")
                 ->orWhere('last_name', 'like', "%$word%")
-                ->orWhere('patient_code', 'like', "%$word%"));
+                ->orWhere('email', 'like', "%$word%"));
         }
 
-        return $query->get()->map(fn ($patient) => (string) $patient->id)->all();
+        return $query->get()->map(fn ($customer) => (string) $customer->id)->all();
     }
 
     // The user types their own password again before cancelling or deleting.

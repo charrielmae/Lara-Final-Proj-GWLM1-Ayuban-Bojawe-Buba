@@ -16,7 +16,7 @@
           class="bg-white dark:bg-[#4A3A40] border border-[#eadfe3] dark:border-[#A83D5A]/40 rounded-2xl p-4 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         <label class="lg:col-span-2 text-xs font-semibold text-[#735c65] dark:text-[#eadfe3]">Search
             <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" class="{{ $field }} mt-1"
-                   placeholder="{{ $isStaff ? 'Patient name, patient code or appointment code' : 'Appointment code' }}">
+                   placeholder="{{ $isStaff ? 'Patient name, email or appointment code' : 'Appointment code' }}">
         </label>
         <label class="text-xs font-semibold text-[#735c65] dark:text-[#eadfe3]">Status
             <select name="status" class="{{ $field }} mt-1">
@@ -68,7 +68,7 @@
                         </td>
                         <td class="px-4 py-3 font-medium">
                             {{ $appointment->patient_name }}
-                            @if ($isStaff && ! $appointment->patient_id)
+                            @if ($isStaff && $appointment->isOnlineBooking())
                                 <span class="block text-xs font-normal text-[#735c65] dark:text-[#eadfe3]">Online booking</span>
                             @endif
                         </td>
