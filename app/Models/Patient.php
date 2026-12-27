@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\Model;
 
 class Patient extends Model
 {
-    protected $primaryKey = 'patient_id';
+    protected $connection = 'mongodb';
+
+    protected $table = 'patients';
 
     protected $fillable = [
         'patient_code', 'first_name', 'last_name', 'birth_date', 'sex',

@@ -4,13 +4,13 @@ use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\DoctorServiceController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureClinicUser;
 use Illuminate\Support\Facades\Route;
 
-// TODO before the Pull Request: wrap these three groups in middleware
-
-// 1. Admin only: middleware(['auth', 'role:admin'])
+// 1. Admin only
 // Keep this group first, so "doctors/create" is not read as a doctor ID.
-Route::group([], function () {
+Route::middleware(['auth', EnsureAdmin::class])->group(function () {
     Route::delete('patients/{patient}', [PatientController::class, 'destroy'])->name('patients.destroy');
     Route::resource('doctors', DoctorController::class)->except(['index', 'show']);
     Route::patch('doctors/{doctor}/toggle', [DoctorController::class, 'toggle'])->name('doctors.toggle');
@@ -19,8 +19,8 @@ Route::group([], function () {
     Route::resource('services', ServiceController::class)->except(['index', 'show', 'create']);
 });
 
-// 2. Admin and Staff: middleware('auth')
-Route::group([], function () {
+// 2. Admin and Staff
+Route::middleware(['auth', EnsureClinicUser::class])->group(function () {
     Route::resource('patients', PatientController::class)->except('destroy');
     Route::resource('doctors', DoctorController::class)->only(['index', 'show']);
     Route::get('services', [ServiceController::class, 'index'])->name('services.index');

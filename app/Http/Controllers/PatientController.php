@@ -34,12 +34,12 @@ class PatientController extends Controller
             $query->where('sex', $sex);
         }
 
-        // Appointment belongs to Member 3, so only count it once it exists.
-        if (class_exists(Appointment::class)) {
-            $query->withCount('appointments');
-        }
+        $patients = $query->orderBy('id', $direction)->paginate($perPage)->withQueryString();
 
-        $patients = $query->orderBy('patient_id', $direction)->paginate($perPage)->withQueryString();
+        // MongoDB has no withCount, so count for the rows on this page.
+        $patients->getCollection()->each(
+            fn ($patient) => $patient->appointments_count = $patient->appointments()->count()
+        );
 
         return view('patients.index', compact('patients'));
     }
@@ -78,6 +78,8 @@ class PatientController extends Controller
     public function destroy(Patient $patient)
     {
         $code = $patient->patient_code;
+        // MongoDB has no cascade, so remove the patient's appointments here.
+        Appointment::where('patient_id', $patient->id)->delete();
         $patient->delete();
 
         return redirect()->route('patients.index')

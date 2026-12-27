@@ -1,32 +1,24 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use MongoDB\Laravel\Schema\Blueprint;
 
 return new class extends Migration
 {
+    protected $connection = 'mongodb';
+
     public function up(): void
     {
-        Schema::create('patients', function (Blueprint $table) {
-            $table->id('patient_id');
-            $table->string('patient_code', 20)->unique();
-            $table->string('first_name', 50);
-            $table->string('last_name', 50);
-            $table->date('birth_date');
-            $table->string('sex', 10);
-            $table->string('contact_number', 20);
-            $table->string('email', 100)->nullable();
-            $table->string('address');
-            $table->string('emergency_contact_name', 100)->nullable();
-            $table->string('emergency_contact_number', 20)->nullable();
-            $table->text('medical_notes')->nullable();
-            $table->timestamps();
+        // MongoDB has no fixed columns, so this creates the collection and its indexes.
+        Schema::connection('mongodb')->table('patients', function (Blueprint $collection) {
+            $collection->unique('patient_code');
+            $collection->index('last_name');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('patients');
+        Schema::connection('mongodb')->dropIfExists('patients');
     }
 };

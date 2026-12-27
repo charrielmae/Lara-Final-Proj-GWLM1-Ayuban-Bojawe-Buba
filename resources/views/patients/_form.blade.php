@@ -23,7 +23,7 @@
         <div @class(['md:col-span-2' => in_array($field, ['address', 'medical_notes'])])>
             <label for="{{ $field }}" class="mb-1 block text-sm font-semibold">{{ $label }}</label>
             @if ($type === 'select')
-                <select id="{{ $field }}" name="{{ $field }}" class="w-full rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2 text-sm">
+                <select id="{{ $field }}" name="{{ $field }}" class="w-full rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-3.5 py-2 text-sm">
                     <option value="">Choose...</option>
                     @foreach (['Female', 'Male'] as $option)
                         <option value="{{ $option }}" @selected($value === $option)>{{ $option }}</option>

@@ -1,23 +1,25 @@
-@extends('layouts.temp')
+@extends('layouts.app')
 
 @section('title', 'Patients')
 
 @section('content')
+<h1 class="mb-5 text-2xl font-extrabold">{{ $__env->yieldContent('title') }}</h1>
+@include('partials.member2')
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <form id="filters" method="GET" action="{{ route('patients.index') }}" class="flex flex-wrap gap-2">
         <input type="search" name="search" value="{{ request('search') }}" autocomplete="off"
-               placeholder="Search name, code or contact no." class="w-72 rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2 text-sm">
-        <select name="sex" class="rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2 text-sm">
+               placeholder="Search name, code or contact no." class="w-72 rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-3.5 py-2 text-sm">
+        <select name="sex" class="rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-3.5 py-2 text-sm">
             <option value="">Sex: All</option>
             @foreach (['Female', 'Male'] as $option)
                 <option value="{{ $option }}" @selected(request('sex') === $option)>{{ $option }}</option>
             @endforeach
         </select>
-        <select name="sort" class="rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2 text-sm">
+        <select name="sort" class="rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-3.5 py-2 text-sm">
             <option value="newest">Sort: Newest</option>
             <option value="oldest" @selected(request('sort') === 'oldest')>Sort: Oldest</option>
         </select>
-        <button class="rounded-xl border border-[#eadfe3] bg-white px-3.5 py-2 text-sm">Search</button>
+        <button class="rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-3.5 py-2 text-sm">Search</button>
     </form>
     <a href="{{ route('patients.create') }}" class="rounded-xl bg-[#6b1d3a] hover:bg-[#52142b] px-5 py-2.5 text-sm font-semibold text-white">+ Add Patient</a>
 </div>
@@ -27,7 +29,7 @@
 </div>
 
 <div id="delete-modal" class="fixed inset-0 z-10 hidden items-center justify-center bg-black/50 p-4">
-    <div class="w-full max-w-sm rounded-3xl border border-[#eadfe3] bg-white p-7 shadow-xl text-center">
+    <div class="w-full max-w-sm rounded-3xl border border-[#eadfe3] bg-white dark:text-[#1f1318] p-7 shadow-xl text-center">
         <h2 class="text-lg font-bold">Delete this patient?</h2>
         <p id="delete-message" class="my-3 text-sm"></p>
         <form id="delete-form" method="POST" class="flex justify-center gap-2">
@@ -38,9 +40,7 @@
         </form>
     </div>
 </div>
-@endsection
 
-@push('scripts')
 <script>
 const filters = document.getElementById('filters');
 const results = document.getElementById('results');
@@ -92,4 +92,4 @@ document.getElementById('delete-cancel').addEventListener('click', () => {
     modal.classList.replace('flex', 'hidden');
 });
 </script>
-@endpush
+@endsection

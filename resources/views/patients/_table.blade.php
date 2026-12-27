@@ -1,4 +1,4 @@
-<div class="overflow-x-auto rounded-2xl border border-[#eadfe3] bg-white">
+<div class="overflow-x-auto rounded-2xl border border-[#eadfe3] bg-white dark:text-[#1f1318]">
     <table class="w-full text-left text-sm">
         <thead class="border-b border-[#eadfe3] bg-[#faf6f8] text-xs uppercase text-[#735c65]">
             <tr>
@@ -20,7 +20,7 @@
                     <td class="whitespace-nowrap p-3">
                         <a href="{{ route('patients.show', $patient) }}" class="mr-3 text-xs font-bold text-[#6b1d3a] hover:underline">View</a>
                         <a href="{{ route('patients.edit', $patient) }}" class="mr-3 text-xs font-bold text-[#1f1318] hover:underline">Edit</a>
-                        @if (! auth()->check() || auth()->user()->role === 'admin')
+                        @if (auth()->user()->role === 'admin')
                             <button type="button" class="text-xs font-bold text-red-600 hover:underline"
                                     data-delete="{{ route('patients.destroy', $patient) }}"
                                     data-name="{{ $patient->full_name }} ({{ $patient->patient_code }})"
@@ -37,7 +37,7 @@
 <div class="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm">
     <label class="flex items-center gap-2 font-semibold">
         Rows per page
-        <select name="per_page" form="filters" class="w-20 rounded-xl border border-[#eadfe3] bg-white px-3 py-2">
+        <select name="per_page" form="filters" class="w-20 rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-3 py-2">
             @foreach ([10, 25, 50, 100] as $size)
                 <option value="{{ $size }}" @selected($patients->perPage() === $size)>{{ $size }}</option>
             @endforeach
@@ -47,7 +47,7 @@
     <nav class="flex gap-2" aria-label="Pagination">
         @foreach (['Previous' => $patients->previousPageUrl(), 'Next' => $patients->nextPageUrl()] as $label => $url)
             @if ($url)
-                <a href="{{ $url }}" class="rounded-xl border border-[#eadfe3] bg-white px-4 py-2 font-semibold hover:bg-[#f9eef2]">{{ $label }}</a>
+                <a href="{{ $url }}" class="rounded-xl border border-[#eadfe3] bg-white dark:text-[#1f1318] px-4 py-2 font-semibold hover:bg-[#f9eef2]">{{ $label }}</a>
             @else
                 <span class="rounded-xl border border-[#eadfe3] px-4 py-2 font-semibold opacity-40">{{ $label }}</span>
             @endif
