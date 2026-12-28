@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
 
     // Staff (Frontdesk & Cashier)
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+    Route::patch('/staff/appointments/{id}/approve', [StaffController::class, 'approveAppointment'])->name('staff.appointments.approve');
     Route::patch('/staff/appointments/{id}/queue', [StaffController::class, 'updateQueue'])->name('staff.appointments.queue');
     Route::patch('/staff/appointments/{id}/cancel', [StaffController::class, 'cancelNoShow'])->name('staff.appointments.cancel');
 
