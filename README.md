@@ -6,6 +6,16 @@ Admin and staff can view these pages. Only an admin can add, edit or delete.
 - **Services** (`/services`): name, description, duration and price. A service with bookings cannot be deleted.
 - **Schedules** (on a doctor's page): pick a service, days, start and end time and slot interval.
 
+## Ayuban (Leader)
+
+- Completed Laravel Setup, Navigations, Toggle Button, Color Scheme, Backend Setup, & Footer
+- **Doctors**: setups calendar for On Leave or Emergency Leave, remarks for patients that will reflect to Admin/Staff Interface.
+- **Doctors**: profile interface, services, and different table for Booked Appointments to Walk-In Appointments
+- **Patients/Customers**: defined PWDs, Senior Citizen or Pregnant for Priority Queue Number, and dropdown menu if either the customer/patient is booking an appointment or walk-in.
+- Shared UI, Booking Rules & Git Integration
+- Authentication, Laravel Breeze & 3-Portal System
+- Backend Architecture
+
 Data is stored in MongoDB (`doctors`, `services`, `doctors_services`). To load sample data:
 
 ```bash
