@@ -23,10 +23,9 @@ class DoctorProfileController extends Controller
 
         $doctor = Auth::user();
         $file = $request->file('photo');
-        $filename = $doctor->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-        $file->move(public_path('uploads/avatars'), $filename);
+        $dataUri = 'data:' . $file->getMimeType() . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
 
-        $doctor->update(['avatar' => '/uploads/avatars/' . $filename]);
+        $doctor->update(['avatar' => $dataUri]);
 
         return back()->with('success', 'Profile photo updated.');
     }

@@ -134,12 +134,12 @@ class DoctorController extends Controller
                     $fail('This email is already used by another doctor.');
                 }
             }],
-            'consultation_fee' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'consultation_fee' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'doctors_status' => ['required', Rule::in(['active', 'inactive', 'on_break', 'on_leave'])],
         ]);
 
         // Form values arrive as text, so store the fee as a number.
-        $data['consultation_fee'] = (float) $data['consultation_fee'];
+        $data['consultation_fee'] = (float) ($data['consultation_fee'] ?? 0);
 
         return $data;
     }

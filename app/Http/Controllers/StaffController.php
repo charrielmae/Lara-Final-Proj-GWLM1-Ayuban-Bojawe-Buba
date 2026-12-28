@@ -22,9 +22,11 @@ class StaffController extends Controller
             ->orderBy('last_name')
             ->get();
 
+        $dayOrder = ['Monday' => 1, 'Tuesday' => 2, 'Wednesday' => 3, 'Thursday' => 4, 'Friday' => 5, 'Saturday' => 6, 'Sunday' => 7];
         $doctorSchedules = DoctorService::with(['doctor', 'service'])
-            ->orderBy('day_of_week')
-            ->get();
+            ->get()
+            ->sortBy(fn ($s) => $dayOrder[$s->day_of_week] ?? 99)
+            ->values();
 
         $transactions = AvailedService::with(['appointment.user', 'appointment.doctor', 'doctorService.service'])
             ->get();
@@ -46,7 +48,7 @@ class StaffController extends Controller
     {
         $data = $request->validate([
             'queue_number' => ['required', 'integer', 'min:1'],
-            'priority_number' => ['required', 'integer', 'min:1'],
+            'priority_number' => ['required', 'integer', 'min:0'],
         ]);
 
         $appointment = Appointment::findOrFail($id);

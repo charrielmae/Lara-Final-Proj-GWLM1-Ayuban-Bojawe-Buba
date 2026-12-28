@@ -89,6 +89,7 @@
                         <th class="px-5 py-3">Doctor</th>
                         <th class="px-5 py-3">Date & Time</th>
                         <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3">Doctor Remarks</th>
                         <th class="px-5 py-3">Queue / Priority</th>
                         <th class="px-5 py-3 text-right">No-Show Action</th>
                     </tr>
@@ -98,6 +99,11 @@
                         <tr>
                             <td class="px-5 py-3.5 font-medium">
                                 {{ $appointment->user?->first_name }} {{ $appointment->user?->last_name }}
+                                @if ($appointment->priority_type)
+                                    <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                        {{ $appointment->priority_type }}
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-5 py-3.5">
                                 Dr. {{ $appointment->doctor?->first_name }} {{ $appointment->doctor?->last_name }}
@@ -111,6 +117,9 @@
                                     {{ ucfirst($appointment->appointment_status) }}
                                 </span>
                             </td>
+                            <td class="px-5 py-3.5 text-xs text-[#735c65] dark:text-slate-200 max-w-[200px]">
+                                {{ $appointment->remarks ?: '—' }}
+                            </td>
                             <td class="px-5 py-3.5">
                                 <form method="POST" action="{{ route('staff.appointments.queue', $appointment->id) }}" class="flex items-center gap-2">
                                     @csrf
@@ -119,7 +128,7 @@
                                     <input type="number" name="queue_number" min="1" value="{{ $appointment->queue_number ?? 1 }}"
                                            class="w-16 px-2 py-1 rounded-lg border border-[#eadfe3] text-xs">
                                     <label class="text-[11px] text-[#735c65]">P:</label>
-                                    <input type="number" name="priority_number" min="1" value="{{ $appointment->priority_number ?? 1 }}"
+                                    <input type="number" name="priority_number" min="0" value="{{ $appointment->priority_number ?? 0 }}"
                                            class="w-16 px-2 py-1 rounded-lg border border-[#eadfe3] text-xs">
                                     <button type="submit"
                                             class="px-2.5 py-1 rounded-lg bg-[#6b1d3a] text-white text-xs font-semibold hover:bg-[#54152d]">

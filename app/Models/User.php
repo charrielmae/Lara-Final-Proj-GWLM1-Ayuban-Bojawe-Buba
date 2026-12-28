@@ -24,6 +24,12 @@ class User extends Authenticatable
         'locked_until',
         'must_change_password',
         'password_change_at',
+        'avatar',
+        'emergency_contact_name',
+        'emergency_contact_phone',
+        'bio',
+        'sub_specialties',
+        'two_factor_enabled',
     ];
 
     protected $hidden = [

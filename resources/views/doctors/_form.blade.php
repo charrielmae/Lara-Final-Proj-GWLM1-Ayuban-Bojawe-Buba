@@ -5,7 +5,6 @@
         'first_name' => ['First name *', 'text'],
         'last_name' => ['Last name *', 'text'],
         'specialization' => ['Specialization *', 'text'],
-        'consultation_fee' => ['Consultation fee *', 'number'],
         'phone_num' => ['Phone number', 'text'],
         'email' => ['Email', 'email'],
     ] as $field => [$label, $type])

@@ -23,8 +23,8 @@ class DoctorDashboardController extends Controller
 
         $appointments = Appointment::with(['patient', 'availedServices.doctorService.service'])
             ->where('doctor_id', (string) $doctor->id)
-            ->where('appointment_date', $today)
-            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
+            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'ongoing', 'in_consultation', 'completed'])
+            ->orderBy('appointment_date', 'asc')
             ->get()
             ->sortBy([
                 fn ($a, $b) => ($a->priority_number ?? PHP_INT_MAX) <=> ($b->priority_number ?? PHP_INT_MAX),
@@ -32,26 +32,29 @@ class DoctorDashboardController extends Controller
             ])
             ->values();
 
-        $approvedCount = $appointments
-            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'in_consultation', 'completed'])
+        $todayAppointments = $appointments
+            ->filter(fn ($a) => (string) $a->appointment_date === $today);
+
+        $approvedCount = $todayAppointments
+            ->whereIn('appointment_status', ['scheduled', 'waiting', 'priority_waiting', 'ongoing', 'in_consultation', 'completed'])
             ->count();
         $slotsLeft = max(0, 20 - $approvedCount);
 
         $stats = [
-            'total' => $appointments->count(),
-            'completed' => $appointments->where('appointment_status', 'completed')->count(),
-            'waiting' => $appointments->whereIn('appointment_status', ['waiting', 'priority_waiting'])->count(),
-            'scheduled' => $appointments->where('appointment_status', 'scheduled')->count(),
+            'total' => $todayAppointments->count(),
+            'completed' => $todayAppointments->where('appointment_status', 'completed')->count(),
+            'waiting' => $todayAppointments->whereIn('appointment_status', ['waiting', 'priority_waiting'])->count(),
+            'scheduled' => $todayAppointments->where('appointment_status', 'scheduled')->count(),
             'slots_left' => $slotsLeft,
         ];
 
-        $nextInLine = $appointments
+        $nextInLine = $todayAppointments
             ->whereIn('appointment_status', ['waiting', 'scheduled'])
             ->sortBy('queue_number')
             ->first();
 
-        $priorityPatient = $appointments
-            ->whereNotNull('priority_number')
+        $priorityPatient = $todayAppointments
+            ->where('priority_number', '>', 0)
             ->whereNotIn('appointment_status', ['completed', 'cancelled'])
             ->sortBy('priority_number')
             ->first();
@@ -63,9 +66,19 @@ class DoctorDashboardController extends Controller
         $leaveDates = $doctorLeaves->pluck('leave_date')->map(fn ($d) => (string) $d)->values()->all();
         $leaveRemarks = $doctorLeaves->mapWithKeys(fn ($l) => [(string) $l->leave_date => $l->remarks ?: 'On Leave'])->all();
 
+        $bookedAppointments = $appointments
+            ->filter(fn ($a) => empty($a->is_walk_in))
+            ->values();
+
+        $walkInAppointments = $appointments
+            ->filter(fn ($a) => !empty($a->is_walk_in) || in_array($a->appointment_status, ['waiting', 'priority_waiting']))
+            ->values();
+
         return view('doctor.dashboard', compact(
             'doctor',
             'appointments',
+            'bookedAppointments',
+            'walkInAppointments',
             'stats',
             'nextInLine',
             'priorityPatient',

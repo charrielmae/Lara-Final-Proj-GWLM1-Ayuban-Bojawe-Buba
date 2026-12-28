@@ -94,7 +94,7 @@
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Calendar</span>
                 </a>
-                <a href="{{ route('doctor.dashboard') }}" onclick="localStorage.setItem('doctorTab', 'services')"
+                <a href="{{ route('doctor.services.index') }}"
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Services</span>
                 </a>
@@ -141,7 +141,7 @@
         @php
             $fullName = trim($doctor->first_name . ' ' . $doctor->last_name);
             $avatarSrc = $doctor->avatar
-                ? asset($doctor->avatar)
+                ? (str_starts_with($doctor->avatar, 'data:') ? $doctor->avatar : asset($doctor->avatar))
                 : 'https://ui-avatars.com/api/?name=' . urlencode($fullName) . '&background=6b0f2c&color=fff&size=256';
         @endphp
 

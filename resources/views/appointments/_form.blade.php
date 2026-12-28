@@ -73,16 +73,35 @@
             @error('quantities.*') <span class="text-xs font-semibold text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </fieldset>
 
+        <label class="{{ $label }}">Appointment Type
+            <select name="is_walk_in" class="w-full rounded-xl border border-[#eadfe3] px-3.5 py-2.5 text-sm bg-white">
+                <option value="0" @selected(old('is_walk_in', $appointment?->is_walk_in ? '1' : '0') === '0')>Booked Appointment</option>
+                <option value="1" @selected(old('is_walk_in', $appointment?->is_walk_in ? '1' : '0') === '1')>Walk-in</option>
+            </select>
+        </label>
+
+        <label class="{{ $label }}">Priority (optional)
+            <select name="priority_type" class="w-full rounded-xl border border-[#eadfe3] px-3.5 py-2.5 text-sm bg-white">
+                <option value="">None (Regular)</option>
+                <option value="PWD" @selected(old('priority_type') === 'PWD')>PWD</option>
+                <option value="Pregnant" @selected(old('priority_type') === 'Pregnant')>Pregnant</option>
+                <option value="Senior Citizen" @selected(old('priority_type') === 'Senior Citizen')>Senior Citizen</option>
+            </select>
+        </label>
         <label class="{{ $label }} sm:col-span-2">Reason for visit
             <input type="text" name="reason_for_visit" maxlength="255" required class="{{ $field }}"
                    value="{{ old('reason_for_visit', $appointment?->reason_for_visit) }}">
             @error('reason_for_visit') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </label>
 
-        <label class="{{ $label }} sm:col-span-2">Remarks (optional)
-            <textarea name="remarks" rows="2" maxlength="1000" class="{{ $field }}">{{ old('remarks', $appointment?->remarks) }}</textarea>
+        <div class="sm:col-span-2 grid w-full gap-2">
+            <label class="{{ $label }}">Remarks (optional)</label>
+            <textarea name="remarks" rows="3" maxlength="1000" placeholder="Type your message here." class="{{ $field }}">{{ old('remarks', $appointment?->remarks) }}</textarea>
             @error('remarks') <span class="text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
-        </label>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#6b1d3a] hover:bg-[#54152d] text-white text-sm font-semibold transition">
+                Book appointment
+            </button>
+        </div>
     </div>
 
     <div class="space-y-6 lg:sticky lg:top-8">
@@ -168,7 +187,7 @@
             tick.checked = selected.includes(service.id);
 
             const text = document.createElement('span');
-            text.textContent = `${service.name} (${service.minutes} min, ${service.days}) ${peso(priceOf(service))}`;
+            text.textContent = `${service.name} (${service.minutes} min) ${peso(priceOf(service))}`;
 
             const quantity = document.createElement('input');
             quantity.type = 'number';
@@ -264,7 +283,7 @@
         };
 
         if (currentDoctor()) {
-            addLine('Consultation fee', consultationFee());
+
             currentDoctor().services.filter((service) => selected.includes(service.id)).forEach((service) => {
                 const quantity = Number(quantities[service.id] ?? 1) || 0;
                 addLine(`${service.name} x ${quantity}`, priceOf(service) * quantity);

@@ -158,7 +158,7 @@ class AppointmentController extends Controller
     public function destroy(Request $request, Appointment $appointment)
     {
         $this->confirmPassword($request);
-        $appointment->delete(); // its availed services are deleted by the model
+        $appointment->update(['appointment_status' => 'cancelled']);
 
         return redirect()->route('appointments.index')
             ->with('success', "Appointment {$appointment->appointment_code} deleted.");

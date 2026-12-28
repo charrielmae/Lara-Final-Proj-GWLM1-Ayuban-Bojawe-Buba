@@ -12,7 +12,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors"
-      x-data="{ activeTab: localStorage.getItem('doctorTab') || 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }"
+      x-data="{ activeTab: ['dashboard', 'appointments'].includes(localStorage.getItem('doctorTab')) ? localStorage.getItem('doctorTab') : 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }"
       x-init="$watch('activeTab', val => localStorage.setItem('doctorTab', val))">
 
 <div class="flex min-h-screen">
@@ -44,11 +44,10 @@
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Calendar</span>
                 </a>
-                <button type="button" @click="activeTab = 'services'"
-                        :class="activeTab === 'services' ? 'bg-[#6b1d3a] text-white' : 'text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12]'"
-                        class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg transition">
+                <a href="{{ route('doctor.services.index') }}"
+                   class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Services</span>
-                </button>
+                </a>
                 <a href="{{ route('doctor.profile.index') }}"
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>Profile</span>
@@ -94,17 +93,23 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <!-- Live Status Toggle -->
-                <form action="{{ route('doctor.status.update') }}" method="POST" class="flex items-center bg-white border border-slate-200 rounded-full px-3 py-1.5 shadow-sm">
-                    @csrf
-                    @method('PATCH')
-                    <span class="w-2.5 h-2.5 rounded-full mr-2 {{ $doctor->doctors_status === 'active' ? 'bg-[#6b1d3a]' : 'bg-amber-500' }}"></span>
-                    <select name="doctors_status" onchange="this.form.submit()" class="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer">
-                        <option value="active" {{ $doctor->doctors_status === 'active' ? 'selected' : '' }}>Active • Accepting Patients</option>
-                        <option value="on_break" {{ $doctor->doctors_status === 'on_break' ? 'selected' : '' }}>On Break</option>
-                        <option value="on_leave" {{ $doctor->doctors_status === 'on_leave' ? 'selected' : '' }}>On Leave</option>
-                    </select>
-                </form>
+                <!-- Live Status DropdownMenu -->
+                <x-dropdown-menu label="Doctor Status" :buttonText="$doctor->doctors_status === 'active' ? 'Active • Accepting Patients' : ($doctor->doctors_status === 'on_break' ? 'On Break' : 'On Leave')">
+                    @foreach (['active' => 'Active • Accepting Patients', 'on_break' => 'On Break', 'on_leave' => 'On Leave'] as $val => $label)
+                        <form action="{{ route('doctor.status.update') }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="doctors_status" value="{{ $val }}">
+                            <button type="submit"
+                                    class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-[#f9eef2] dark:hover:bg-[#240A12] transition">
+                                <span>{{ $label }}</span>
+                                @if ($doctor->doctors_status === $val)
+                                    <span class="text-[#6b1d3a] dark:text-[#D98A9B] font-bold">✓</span>
+                                @endif
+                            </button>
+                        </form>
+                    @endforeach
+                </x-dropdown-menu>
 
                 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 shadow-sm">
                     {{ \Carbon\Carbon::parse($today)->format('l, M d, Y') }}
@@ -189,30 +194,31 @@
                     </div>
                 </div>
 
-                <!-- Appointments & Queue Table -->
+                <!-- Booked Appointments Card (with Date) -->
                 <section id="appointments" class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
-                        <h3 class="text-base font-bold text-slate-900">Today's Queue & Booked Appointments</h3>
-                        <span class="text-xs font-medium text-slate-500">All ({{ $stats['total'] }})</span>
+                    <div class="p-5 border-b border-slate-200 dark:border-[#A83D5A]/40 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-[#A83D5A]">Booked Appointments</h3>
+                        <span class="text-xs font-medium text-slate-500 dark:text-[#D98A9B]">All ({{ $bookedAppointments->count() }})</span>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                            <thead class="bg-slate-50 dark:bg-[#240A12] text-slate-500 dark:text-[#D98A9B] text-xs uppercase border-b border-slate-200 dark:border-[#A83D5A]/40">
                                 <tr>
                                     <th class="px-5 py-3">Queue #</th>
                                     <th class="px-4 py-3">Priority</th>
                                     <th class="px-4 py-3">Patient Name</th>
+                                    <th class="px-4 py-3">Date</th>
                                     <th class="px-4 py-3">Time Slot</th>
                                     <th class="px-4 py-3">Availed Services</th>
                                     <th class="px-4 py-3">Status</th>
                                     <th class="px-5 py-3 text-right">Remarks</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                @forelse($appointments as $appt)
-                                    <tr class="hover:bg-slate-50 transition">
-                                        <td class="px-5 py-3.5 font-bold text-slate-700">
+                            <tbody class="divide-y divide-slate-100 dark:divide-[#A83D5A]/20">
+                                @forelse($bookedAppointments as $appt)
+                                    <tr class="hover:bg-slate-50 dark:hover:bg-[#240A12]/40 transition">
+                                        <td class="px-5 py-3.5 font-bold text-slate-700 dark:text-white">
                                             #{{ str_pad($appt->queue_number, 2, '0', STR_PAD_LEFT) }}
                                         </td>
                                         <td class="px-4 py-3.5">
@@ -224,27 +230,35 @@
                                                 <span class="text-xs text-slate-400">Normal</span>
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3.5 font-medium text-slate-900">
+                                        <td class="px-4 py-3.5 font-medium text-slate-900 dark:text-white">
                                             {{ $appt->patient->first_name }} {{ $appt->patient->last_name }}
                                         </td>
-                                        <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                                        <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-200 whitespace-nowrap">
+                                            {{ \Carbon\Carbon::parse($appt->appointment_date)->format('M d, Y') }}
+                                        </td>
+                                        <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-200 whitespace-nowrap">
                                             {{ \Carbon\Carbon::parse($appt->start_time)->format('h:i A') }} - {{ \Carbon\Carbon::parse($appt->end_time)->format('h:i A') }}
                                         </td>
-                                        <td class="px-4 py-3.5 text-slate-600">
+                                        <td class="px-4 py-3.5 text-slate-600 dark:text-slate-200">
                                             {{ $appt->availedServices->map(fn($as) => $as->doctorService->service->service_name ?? '')->filter()->implode(', ') ?: '—' }}
                                         </td>
                                         <td class="px-4 py-3.5">
-                                            <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <select name="appointment_status" onchange="this.form.submit()"
-                                                        class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#240A12] text-[#1f1318] dark:text-white cursor-pointer">
-                                                    <option value="scheduled" {{ $appt->appointment_status === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
-                                                    <option value="ongoing" {{ in_array($appt->appointment_status, ['ongoing', 'in_consultation']) ? 'selected' : '' }}>Ongoing</option>
-                                                    <option value="completed" {{ $appt->appointment_status === 'completed' ? 'selected' : '' }}>Completed</option>
-                                                    <option value="cancelled" {{ $appt->appointment_status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                                                </select>
-                                            </form>
+                                            <x-dropdown-menu label="Status" :buttonText="ucfirst(str_replace('_', ' ', $appt->appointment_status))">
+                                                @foreach (['scheduled' => 'Scheduled', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $st => $stLabel)
+                                                    <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="appointment_status" value="{{ $st }}">
+                                                        <button type="submit"
+                                                                class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-[#f9eef2] dark:hover:bg-[#240A12] transition">
+                                                            <span>{{ $stLabel }}</span>
+                                                            @if ($appt->appointment_status === $st || ($st === 'ongoing' && $appt->appointment_status === 'in_consultation'))
+                                                                <span class="text-[#6b1d3a] dark:text-[#D98A9B] font-bold">✓</span>
+                                                            @endif
+                                                        </button>
+                                                    </form>
+                                                @endforeach
+                                            </x-dropdown-menu>
                                         </td>
                                         <td class="px-5 py-3.5 text-right">
                                             <button
@@ -256,8 +270,86 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="px-5 py-8 text-center text-slate-400">
-                                            No appointments booked for today.
+                                        <td colspan="8" class="px-5 py-8 text-center text-slate-400">
+                                            No booked appointments yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Walk-in Appointments Card -->
+                <section class="bg-white dark:bg-[#4A3A40] rounded-xl border border-slate-200 dark:border-[#A83D5A]/40 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 dark:border-[#A83D5A]/40 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-[#A83D5A]">Walk-in Appointments (Queue)</h3>
+                        <span class="text-xs font-medium text-slate-500 dark:text-[#D98A9B]">All ({{ $walkInAppointments->count() }})</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 dark:bg-[#240A12] text-slate-500 dark:text-[#D98A9B] text-xs uppercase border-b border-slate-200 dark:border-[#A83D5A]/40">
+                                <tr>
+                                    <th class="px-5 py-3">Queue #</th>
+                                    <th class="px-4 py-3">Priority</th>
+                                    <th class="px-4 py-3">Patient Name</th>
+                                    <th class="px-4 py-3">Time</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right">Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-[#A83D5A]/20">
+                                @forelse($walkInAppointments as $appt)
+                                    <tr class="hover:bg-slate-50 dark:hover:bg-[#240A12]/40 transition">
+                                        <td class="px-5 py-3.5 font-bold text-slate-700 dark:text-white">
+                                            #{{ str_pad($appt->queue_number, 2, '0', STR_PAD_LEFT) }}
+                                        </td>
+                                        <td class="px-4 py-3.5">
+                                            @if($appt->priority_number)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                                                    ★ Priority #{{ $appt->priority_number }}
+                                                </span>
+                                            @else
+                                                <span class="text-xs text-slate-400">Normal</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3.5 font-medium text-slate-900 dark:text-white">
+                                            {{ $appt->patient->first_name }} {{ $appt->patient->last_name }}
+                                        </td>
+                                        <td class="px-4 py-3.5 text-xs text-slate-600 dark:text-slate-200 whitespace-nowrap">
+                                            {{ \Carbon\Carbon::parse($appt->start_time)->format('h:i A') }}
+                                        </td>
+                                        <td class="px-4 py-3.5">
+                                            <x-dropdown-menu label="Status" :buttonText="ucfirst(str_replace('_', ' ', $appt->appointment_status))">
+                                                @foreach (['waiting' => 'Waiting', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $st => $stLabel)
+                                                    <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="appointment_status" value="{{ $st }}">
+                                                        <button type="submit"
+                                                                class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-[#f9eef2] dark:hover:bg-[#240A12] transition">
+                                                            <span>{{ $stLabel }}</span>
+                                                            @if ($appt->appointment_status === $st || ($st === 'ongoing' && $appt->appointment_status === 'in_consultation'))
+                                                                <span class="text-[#6b1d3a] dark:text-[#D98A9B] font-bold">✓</span>
+                                                            @endif
+                                                        </button>
+                                                    </form>
+                                                @endforeach
+                                            </x-dropdown-menu>
+                                        </td>
+                                        <td class="px-5 py-3.5 text-right">
+                                            <button
+                                                @click="remarksModal = true; activeAppointment = @js($appt->id); activeRemarks = @js($appt->remarks ?? '')"
+                                                class="px-3 py-1 rounded-md bg-[#6b1d3a] hover:bg-[#54152d] text-white text-xs font-medium">
+                                                Remarks
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="px-5 py-8 text-center text-slate-400">
+                                            No walk-in appointments in queue.
                                         </td>
                                     </tr>
                                 @endforelse
