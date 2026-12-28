@@ -94,7 +94,7 @@
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Calendar</span>
                 </a>
-                <a href="{{ route('doctor.dashboard') }}" onclick="localStorage.setItem('doctorTab', 'services')"
+                <a href="{{ route('doctor.services.index') }}"
                    class="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#240A12] transition">
                     <span>My Services</span>
                 </a>
