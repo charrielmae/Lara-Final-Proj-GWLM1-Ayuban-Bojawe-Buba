@@ -52,6 +52,7 @@ class Appointment extends Model
         'queue_number',
         'priority_number',
         'priority_type',
+        'is_walk_in',
         'appointment_status',
         'reason_for_visit',
         'remarks',

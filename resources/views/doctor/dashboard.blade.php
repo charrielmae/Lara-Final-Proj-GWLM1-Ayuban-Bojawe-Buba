@@ -12,7 +12,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-[#F9E7B7] dark:bg-[#240A12] text-slate-800 dark:text-white font-sans antialiased transition-colors"
-      x-data="{ activeTab: localStorage.getItem('doctorTab') || 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }"
+      x-data="{ activeTab: ['dashboard', 'appointments'].includes(localStorage.getItem('doctorTab')) ? localStorage.getItem('doctorTab') : 'dashboard', remarksModal: false, leaveModal: false, activeAppointment: null, activeRemarks: '', leaveDate: '', leaveRemark: 'On Leave', isRemovingLeave: false }"
       x-init="$watch('activeTab', val => localStorage.setItem('doctorTab', val))">
 
 <div class="flex min-h-screen">
@@ -93,17 +93,23 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <!-- Live Status Toggle -->
-                <form action="{{ route('doctor.status.update') }}" method="POST" class="flex items-center bg-white border border-slate-200 rounded-full px-3 py-1.5 shadow-sm">
-                    @csrf
-                    @method('PATCH')
-                    <span class="w-2.5 h-2.5 rounded-full mr-2 {{ $doctor->doctors_status === 'active' ? 'bg-[#6b1d3a]' : 'bg-amber-500' }}"></span>
-                    <select name="doctors_status" onchange="this.form.submit()" class="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer">
-                        <option value="active" {{ $doctor->doctors_status === 'active' ? 'selected' : '' }}>Active • Accepting Patients</option>
-                        <option value="on_break" {{ $doctor->doctors_status === 'on_break' ? 'selected' : '' }}>On Break</option>
-                        <option value="on_leave" {{ $doctor->doctors_status === 'on_leave' ? 'selected' : '' }}>On Leave</option>
-                    </select>
-                </form>
+                <!-- Live Status DropdownMenu -->
+                <x-dropdown-menu label="Doctor Status" :buttonText="$doctor->doctors_status === 'active' ? 'Active • Accepting Patients' : ($doctor->doctors_status === 'on_break' ? 'On Break' : 'On Leave')">
+                    @foreach (['active' => 'Active • Accepting Patients', 'on_break' => 'On Break', 'on_leave' => 'On Leave'] as $val => $label)
+                        <form action="{{ route('doctor.status.update') }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="doctors_status" value="{{ $val }}">
+                            <button type="submit"
+                                    class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-[#f9eef2] dark:hover:bg-[#240A12] transition">
+                                <span>{{ $label }}</span>
+                                @if ($doctor->doctors_status === $val)
+                                    <span class="text-[#6b1d3a] dark:text-[#D98A9B] font-bold">✓</span>
+                                @endif
+                            </button>
+                        </form>
+                    @endforeach
+                </x-dropdown-menu>
 
                 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-200 shadow-sm">
                     {{ \Carbon\Carbon::parse($today)->format('l, M d, Y') }}
@@ -237,17 +243,22 @@
                                             {{ $appt->availedServices->map(fn($as) => $as->doctorService->service->service_name ?? '')->filter()->implode(', ') ?: '—' }}
                                         </td>
                                         <td class="px-4 py-3.5">
-                                            <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <select name="appointment_status" onchange="this.form.submit()"
-                                                        class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#240A12] text-[#1f1318] dark:text-white cursor-pointer">
-                                                    <option value="scheduled" {{ $appt->appointment_status === 'scheduled' ? 'selected' : '' }}>Scheduled</option>
-                                                    <option value="ongoing" {{ in_array($appt->appointment_status, ['ongoing', 'in_consultation']) ? 'selected' : '' }}>Ongoing</option>
-                                                    <option value="completed" {{ $appt->appointment_status === 'completed' ? 'selected' : '' }}>Completed</option>
-                                                    <option value="cancelled" {{ $appt->appointment_status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                                                </select>
-                                            </form>
+                                            <x-dropdown-menu label="Status" :buttonText="ucfirst(str_replace('_', ' ', $appt->appointment_status))">
+                                                @foreach (['scheduled' => 'Scheduled', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $st => $stLabel)
+                                                    <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="appointment_status" value="{{ $st }}">
+                                                        <button type="submit"
+                                                                class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-[#f9eef2] dark:hover:bg-[#240A12] transition">
+                                                            <span>{{ $stLabel }}</span>
+                                                            @if ($appt->appointment_status === $st || ($st === 'ongoing' && $appt->appointment_status === 'in_consultation'))
+                                                                <span class="text-[#6b1d3a] dark:text-[#D98A9B] font-bold">✓</span>
+                                                            @endif
+                                                        </button>
+                                                    </form>
+                                                @endforeach
+                                            </x-dropdown-menu>
                                         </td>
                                         <td class="px-5 py-3.5 text-right">
                                             <button
@@ -310,17 +321,22 @@
                                             {{ \Carbon\Carbon::parse($appt->start_time)->format('h:i A') }}
                                         </td>
                                         <td class="px-4 py-3.5">
-                                            <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
-                                                @csrf
-                                                @method('PATCH')
-                                                <select name="appointment_status" onchange="this.form.submit()"
-                                                        class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[#eadfe3] dark:border-[#A83D5A]/40 bg-white dark:bg-[#240A12] text-[#1f1318] dark:text-white cursor-pointer">
-                                                    <option value="waiting" {{ $appt->appointment_status === 'waiting' ? 'selected' : '' }}>Waiting</option>
-                                                    <option value="ongoing" {{ in_array($appt->appointment_status, ['ongoing', 'in_consultation']) ? 'selected' : '' }}>Ongoing</option>
-                                                    <option value="completed" {{ $appt->appointment_status === 'completed' ? 'selected' : '' }}>Completed</option>
-                                                    <option value="cancelled" {{ $appt->appointment_status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                                                </select>
-                                            </form>
+                                            <x-dropdown-menu label="Status" :buttonText="ucfirst(str_replace('_', ' ', $appt->appointment_status))">
+                                                @foreach (['waiting' => 'Waiting', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'] as $st => $stLabel)
+                                                    <form action="{{ route('doctor.appointments.status', $appt->id) }}" method="POST">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="appointment_status" value="{{ $st }}">
+                                                        <button type="submit"
+                                                                class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left hover:bg-[#f9eef2] dark:hover:bg-[#240A12] transition">
+                                                            <span>{{ $stLabel }}</span>
+                                                            @if ($appt->appointment_status === $st || ($st === 'ongoing' && $appt->appointment_status === 'in_consultation'))
+                                                                <span class="text-[#6b1d3a] dark:text-[#D98A9B] font-bold">✓</span>
+                                                            @endif
+                                                        </button>
+                                                    </form>
+                                                @endforeach
+                                            </x-dropdown-menu>
                                         </td>
                                         <td class="px-5 py-3.5 text-right">
                                             <button

@@ -89,6 +89,7 @@
                         <th class="px-5 py-3">Doctor</th>
                         <th class="px-5 py-3">Date & Time</th>
                         <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3">Doctor Remarks</th>
                         <th class="px-5 py-3">Queue / Priority</th>
                         <th class="px-5 py-3 text-right">No-Show Action</th>
                     </tr>
@@ -115,6 +116,9 @@
                                     {{ $appointment->appointment_status === 'cancelled' ? 'bg-red-50 text-red-700' : 'bg-[#f9eef2] text-[#6b1d3a]' }}">
                                     {{ ucfirst($appointment->appointment_status) }}
                                 </span>
+                            </td>
+                            <td class="px-5 py-3.5 text-xs text-[#735c65] dark:text-slate-200 max-w-[200px]">
+                                {{ $appointment->remarks ?: '—' }}
                             </td>
                             <td class="px-5 py-3.5">
                                 <form method="POST" action="{{ route('staff.appointments.queue', $appointment->id) }}" class="flex items-center gap-2">

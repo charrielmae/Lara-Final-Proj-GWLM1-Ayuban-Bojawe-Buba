@@ -73,7 +73,14 @@
             @error('quantities.*') <span class="text-xs font-semibold text-red-700 dark:text-red-300">{{ $message }}</span> @enderror
         </fieldset>
 
-        <label class="{{ $label }} sm:col-span-2">Priority (optional)
+        <label class="{{ $label }}">Appointment Type
+            <select name="is_walk_in" class="w-full rounded-xl border border-[#eadfe3] px-3.5 py-2.5 text-sm bg-white">
+                <option value="0" @selected(old('is_walk_in', $appointment?->is_walk_in ? '1' : '0') === '0')>Booked Appointment</option>
+                <option value="1" @selected(old('is_walk_in', $appointment?->is_walk_in ? '1' : '0') === '1')>Walk-in</option>
+            </select>
+        </label>
+
+        <label class="{{ $label }}">Priority (optional)
             <select name="priority_type" class="w-full rounded-xl border border-[#eadfe3] px-3.5 py-2.5 text-sm bg-white">
                 <option value="">None (Regular)</option>
                 <option value="PWD" @selected(old('priority_type') === 'PWD')>PWD</option>

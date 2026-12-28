@@ -141,7 +141,7 @@
         @php
             $fullName = trim($doctor->first_name . ' ' . $doctor->last_name);
             $avatarSrc = $doctor->avatar
-                ? asset($doctor->avatar)
+                ? (str_starts_with($doctor->avatar, 'data:') ? $doctor->avatar : asset($doctor->avatar))
                 : 'https://ui-avatars.com/api/?name=' . urlencode($fullName) . '&background=6b0f2c&color=fff&size=256';
         @endphp
 
